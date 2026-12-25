@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Crazy Kitchen & Word Quest</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="animated-bg"></div>
+
+  <!-- MAIN DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">🎮</div>
+        <span>Crazy Kitchen &amp; Word Quest</span>
+      </div>
+      <div class="stats-pill-row">
+        <span class="pill" id="dash-xp">⭐ 0 XP</span>
+        <span class="pill" id="dash-coins">🪙 100</span>
+        <button class="icon-btn" id="btn-settings" title="Settings">⚙️</button>
+        <button class="icon-btn" id="btn-help" title="Help">❓</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <div class="hero">
+        <h1>Choose Your Adventure</h1>
+        <p>Cook up a storm in <strong>Crazy Kitchen 3D</strong> or master 100+ English challenges in <strong>Word Quest</strong>.</p>
+      </div>
+
+      <div class="profile-bar">
+        <div>
+          <strong id="profile-name">Player 1</strong>
+          <div style="font-size:0.8rem;color:var(--muted);" id="profile-badges">Badges unlocked: 0</div>
+        </div>
+        <div class="stats-pill-row">
+          <span class="streak-chip" id="streak-chip">🔥 1-day streak</span>
+          <button class="btn-sec" id="btn-daily-reward">🎁 Daily Reward</button>
+          <button class="btn-sec" id="btn-achievements">🏆 Badges</button>
+        </div>
+      </div>
+
+      <div class="game-grid">
+        <!-- Game 1 -->
+        <article class="game-card">
+          <div class="game-thumb thumb-kitchen">
+            <span class="game-tag">3D Simulation</span>
+            🍳
+          </div>
+          <div class="game-body">
+            <h2>Crazy Kitchen 3D</h2>
+            <p>Restaurant simulation &amp; time-management game. All existing chef movement, cooking, customers, serving, and upgrades stay 100% preserved.</p>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Kitchen Progress</span><span id="ck-prog-text">Ready to play</span></div>
+              <div class="progress-bar"><div class="progress-fill" id="ck-prog-bar" style="width:100%;background:linear-gradient(90deg,#f59e0b,#ef4444);"></div></div>
+            </div>
+            <button class="play-btn" id="btn-play-kitchen">▶ Play Crazy Kitchen 3D</button>
+          </div>
+        </article>
+
+        <!-- Game 2 -->
+        <article class="game-card">
+          <div class="game-thumb thumb-word">
+            <span class="game-tag">100 Levels • 10 Chapters</span>
+            📚
+          </div>
+          <div class="game-body">
+            <h2>Word Quest – English Challenge</h2>
+            <p>Vocabulary, meanings, antonyms, synonyms, spelling, missing letters, word scrambles, sentence building, riddles, and mixed champion rounds.</p>
+            <div class="progress-wrap">
+              <div class="progress-label"><span>Word Quest Progress</span><span id="wq-prog-text">0 / 100 levels</span></div>
+              <div class="progress-bar"><div class="progress-fill" id="wq-prog-bar" style="width:0%;"></div></div>
+            </div>
+            <button class="play-btn word" id="btn-play-word">▶ Play Word Quest</button>
+          </div>
+        </article>
+      </div>
+    </main>
+  </section>
+
+  <!-- CRAZY KITCHEN VIEW (ISOLATED IFRAME) -->
+  <section id="view-kitchen" class="view">
+    <button class="ck-back-fab" id="btn-kitchen-back">← Dashboard</button>
+    <iframe id="ck-frame" src="crazy-kitchen/index.html" title="Crazy Kitchen 3D"></iframe>
+  </section>
+
+  <!-- WORD QUEST VIEW -->
+  <section id="view-word" class="view">
+    <header class="topbar">
+      <div class="stats-pill-row">
+        <button class="icon-btn" id="btn-word-back">← Dashboard</button>
+        <strong id="wq-header-title">Word Quest</strong>
+      </div>
+      <div class="stats-pill-row">
+        <span class="pill" id="wq-stars">⭐ 0</span>
+        <span class="pill" id="wq-coins">🪙 100</span>
+      </div>
+    </header>
+
+    <main class="container" id="wq-content"></main>
+  </section>
+
+  <!-- MODAL -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal">
+      <button class="modal-close" id="modal-close">✕</button>
+      <h3 id="modal-title">Title</h3>
+      <div id="modal-body" style="color:var(--muted);line-height:1.5;font-size:0.92rem;"></div>
+    </div>
+  </div>
+
+  <script src="word-quest-data.js"></script>
+  <script src="app.js"></script>
+  <script src="word-quest.js"></script>
+</body>
+</html>
