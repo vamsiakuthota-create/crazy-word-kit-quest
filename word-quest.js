@@ -1,6 +1,11 @@
 (function() {
-  const container = () => document.getElementById('wq-content');
-  const titleEl = () => document.getElementById('wq-header-title');
+  const container = () => document.getElementById('wq-content') || document.getElementById('wq-container');
+  const titleEl = () => document.getElementById('wq-header-title') || document.querySelector('#view-word .sub-title');
+
+  function setTitle(text) {
+    const el = titleEl();
+    if (el) el.textContent = text;
+  }
 
   let activeLevel = null;
   let qIndex = 0;
@@ -11,10 +16,10 @@
 
   window.renderWQChapters = function() {
     clearTimer();
-    titleEl().textContent = 'Word Quest • Chapters';
-    const s = window.APP_STATE;
-    const wrongCount = s.wrongReview.length;
-    const endlessUnlocked = s.unlockedLevel > 100 || !!s.levelStars[100];
+    setTitle('Word Quest • Chapters');
+    const s = window.APP_STATE || { wrongReview: [], unlockedLevel: 1, levelStars: {} };
+    const wrongCount = (s.wrongReview || []).length;
+    const endlessUnlocked = s.unlockedLevel > 100 || !!(s.levelStars && s.levelStars[100]);
 
     let html = `
       <div class="action-row" style="margin-top:0;">
@@ -25,10 +30,10 @@
       <div class="chapter-grid">
     `;
 
-    window.WQ_CHAPTERS.forEach(ch => {
+    (window.WQ_CHAPTERS || []).forEach(ch => {
       const startLvl = (ch.id - 1) * 10 + 1;
       const done = [];
-      for (let i = startLvl; i < startLvl + 10; i++) if (s.levelStars[i]) done.push(i);
+      for (let i = startLvl; i < startLvl + 10; i++) if (s.levelStars && s.levelStars[i]) done.push(i);
       html += `
         <div class="chapter-card" data-ch="${ch.id}" style="border-top:4px solid ${ch.color};">
           <div style="font-size:1.8rem;">${ch.icon}</div>
@@ -40,14 +45,18 @@
       `;
     });
     html += '</div>';
-    container().innerHTML = html;
+    const box = container();
+    if (!box) return;
+    box.innerHTML = html;
 
     document.querySelectorAll('.chapter-card').forEach(card => {
       card.onclick = () => renderChapterLevels(Number(card.dataset.ch));
     });
     document.getElementById('wq-daily-btn').onclick = () => {
-      const dayIdx = (new Date().getDate() * 3) % 100;
-      startLevel(window.WQ_LEVELS[dayIdx]);
+      const levels = window.WQ_LEVELS || [];
+      if (!levels.length) return;
+      const dayIdx = (new Date().getDate() * 3) % levels.length;
+      startLevel(levels[dayIdx]);
     };
     document.getElementById('wq-review-btn').onclick = () => {
       if (!s.wrongReview.length) return window.showModal('Review', 'No wrong answers saved yet. Keep playing!');
@@ -56,7 +65,7 @@
     const endBtn = document.getElementById('wq-endless-btn');
     if (endBtn) {
       endBtn.onclick = () => {
-        const pool = window.WQ_LEVELS.flatMap(l => l.questions).sort(() => Math.random() - 0.5).slice(0, 5);
+        const pool = (window.WQ_LEVELS || []).flatMap(l => l.questions).sort(() => Math.random() - 0.5).slice(0, 5);
         startLevel({ level: 101, title: 'Endless Challenge', timed: true, questions: pool });
       };
     }
@@ -64,10 +73,11 @@
 
   function renderChapterLevels(chId) {
     clearTimer();
-    const ch = window.WQ_CHAPTERS.find(c => c.id === chId);
-    titleEl().textContent = ch.name;
+    const ch = (window.WQ_CHAPTERS || []).find(c => c.id === chId);
+    if (!ch) return;
+    setTitle(ch.name);
     const s = window.APP_STATE;
-    const levels = window.WQ_LEVELS.filter(l => l.chapter === chId);
+    const levels = (window.WQ_LEVELS || []).filter(l => l.chapter === chId);
 
     let html = `<button class="btn-sec" id="back-ch">← All Chapters</button><div class="level-grid">`;
     levels.forEach(lvl => {
@@ -81,14 +91,17 @@
       `;
     });
     html += '</div>';
-    container().innerHTML = html;
+    const box = container();
+    if (!box) return;
+    box.innerHTML = html;
     document.getElementById('back-ch').onclick = () => window.renderWQChapters();
     document.querySelectorAll('.lvl-btn:not(.locked)').forEach(btn => {
-      btn.onclick = () => startLevel(window.WQ_LEVELS.find(l => l.level === Number(btn.dataset.lvl)));
+      btn.onclick = () => startLevel((window.WQ_LEVELS || []).find(l => l.level === Number(btn.dataset.lvl)));
     });
   }
 
   function startLevel(lvl) {
+    if (!lvl) return;
     activeLevel = lvl;
     qIndex = 0;
     score = 0;
@@ -98,7 +111,7 @@
   function renderQuestion() {
     clearTimer();
     const q = activeLevel.questions[qIndex];
-    titleEl().textContent = activeLevel.title;
+    setTitle(activeLevel.title);
     let timeLeft = activeLevel.timed ? 25 : 0;
 
     let inner = `
@@ -128,7 +141,9 @@
       </div>
     `;
 
-    container().innerHTML = inner;
+    const box = container();
+    if (!box) return;
+    box.innerHTML = inner;
 
     if (activeLevel.timed) {
       timerId = setInterval(() => {
@@ -178,21 +193,23 @@
     }
 
     const fb = document.getElementById('wq-feedback');
-    fb.innerHTML = `
-      <div class="explain-box" style="border-left-color:${isCorrect ? '#22c55e' : '#ef4444'};">
-        <strong>${isCorrect ? '✅ Correct!' : `❌ Not quite — Answer: ${q.answer}`}</strong>
-        <p style="margin:6px 0;">${q.meaning}</p>
-        <p style="margin:0;color:var(--muted);"><em>Example:</em> ${q.example}</p>
-        <div class="action-row">
-          <button class="play-btn word" id="btn-next-q">${qIndex + 1 < activeLevel.questions.length ? 'Next Question →' : 'See Results'}</button>
+    if (fb) {
+      fb.innerHTML = `
+        <div class="explain-box" style="border-left-color:${isCorrect ? '#22c55e' : '#ef4444'};">
+          <strong>${isCorrect ? '✅ Correct!' : `❌ Not quite — Answer: ${q.answer}`}</strong>
+          <p style="margin:6px 0;">${q.meaning}</p>
+          <p style="margin:0;color:var(--muted);"><em>Example:</em> ${q.example}</p>
+          <div class="action-row">
+            <button class="play-btn word" id="btn-next-q">${qIndex + 1 < activeLevel.questions.length ? 'Next Question →' : 'See Results'}</button>
+          </div>
         </div>
-      </div>
-    `;
-    document.getElementById('btn-next-q').onclick = () => {
-      qIndex++;
-      if (qIndex < activeLevel.questions.length) renderQuestion();
-      else finishLevel();
-    };
+      `;
+      document.getElementById('btn-next-q').onclick = () => {
+        qIndex++;
+        if (qIndex < activeLevel.questions.length) renderQuestion();
+        else finishLevel();
+      };
+    }
   }
 
   function finishLevel() {
@@ -217,7 +234,9 @@
     window.refreshDashboard();
     if (stars >= 2) window.launchConfetti();
 
-    container().innerHTML = `
+    const box = container();
+    if (!box) return;
+    box.innerHTML = `
       <div class="quiz-card" style="text-align:center;">
         <h2>${stars >= 1 ? '🎉 Level Complete!' : 'Keep Practicing!'}</h2>
         <div style="font-size:2.4rem;color:#facc15;margin:10px 0;">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
