@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Carnival Blast",
+  "short_name": "Carnival Blast",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#170b32",
+  "theme_color": "#251047",
+  "description": "A colorful carnival match puzzle adventure starring Tiko the Tiger.",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

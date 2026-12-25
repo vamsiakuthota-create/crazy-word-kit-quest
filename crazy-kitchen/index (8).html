@@ -1,0 +1,2434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Crazy Kitchen 3D — Restaurant Empire</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
+#game{position:absolute;inset:0}
+canvas{display:block}
+#topbar{position:absolute;top:8px;left:10px;right:10px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;pointer-events:none;z-index:5}
+.pill{background:#14232ddd;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:7px 10px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
+.pill.challenge{background:#2d2248ee;border-color:#c084fc88;color:#f3e8ff}
+.pill.challenge.done{background:#164a2eee;border-color:#8ef5b5;color:#dcfce7}
+#controls{position:absolute;left:10px;right:10px;bottom:max(14px, env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:6px;z-index:5}
+button{border:0;border-radius:12px;padding:10px 12px;background:#f4a62a;color:#1b1b1b;font-weight:800;font-size:11px;box-shadow:0 4px 0 #9c5c13;touch-action:manipulation;cursor:pointer}
+button.secondary{background:#17384b;color:white;box-shadow:0 4px 0 #0a1c28;border:1px solid #ffffff35}
+button.muted{opacity:.7}
+#hint{position:absolute;top:48px;left:50%;transform:translateX(-50%);background:#07131dcc;color:white;padding:5px 11px;border-radius:11px;font-size:11px;text-align:center;max-width:94%;pointer-events:none;z-index:5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#kitchenDock{position:absolute;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94%;z-index:6;pointer-events:auto}
+.cook-card{display:flex;align-items:center;gap:8px;background:#10222ef5;color:#fff;border:1.5px solid #ffbd4a99;border-radius:14px;padding:7px 11px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px #00000055;user-select:none}
+.cook-card.ready{background:#164a2ef5;border-color:#8ef5b5}
+.cook-bar{width:68px;height:7px;background:#ffffff24;border-radius:999px;overflow:hidden;margin-top:3px}
+.cook-fill{height:100%;width:0%;background:linear-gradient(90deg,#f4a62a,#ffe082)}
+.cook-card.ready .cook-fill{width:100%;background:#8ef5b5}
+.cook-badge{padding:3px 6px;border-radius:8px;background:#ffffff1f;font-size:10px}
+.cook-card.ready .cook-badge{background:#8ef5b5;color:#0b2918}
+#bubbles{position:absolute;inset:0;pointer-events:none;z-index:4}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#10222ef2;color:#fff;border:1.5px solid #ffbd4a;border-radius:12px;padding:5px 9px;font-size:11px;font-weight:700;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 3px 10px #00000066;user-select:none;text-align:center}
+.bubble.cooking{background:#4a2d12f2;border-color:#ff9f43}
+.bubble.ready{background:#1f6f43f5;border-color:#8ef5b5}
+.bubble.eating{background:#233748e8;border-color:#93c5fd}
+.bubble.bill{background:#9b650ef5;border-color:#ffe082}
+.bubble.vip{border-color:#f472b6;box-shadow:0 0 12px #f472b688}
+.pat-bar{width:100%;min-width:56px;height:4px;background:#ffffff28;border-radius:999px;overflow:hidden;margin-top:3px}
+.pat-fill{height:100%;width:100%;background:#34d399;transition:width .1s linear}
+.popups{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden}
+.popup{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:15px;color:#ffe082;text-shadow:0 2px 4px #000;animation:floatUp 1.05s ease-out forwards;white-space:nowrap}
+.popup.bad{color:#f87171}
+.popup.vip{color:#f9a8d4}
+.popup.good{color:#86efac}
+@keyframes floatUp{
+  0%{opacity:1;transform:translate(-50%,-30%) scale(.95)}
+  20%{opacity:1;transform:translate(-50%,-75%) scale(1.08)}
+  100%{opacity:0;transform:translate(-50%,-185%) scale(.95)}
+}
+#selector{position:absolute;inset:0;background:#06111af2;display:flex;align-items:center;justify-content:center;padding:14px;color:white;z-index:10;overflow-y:auto}
+.panel{width:min(460px,100%);background:#182b38;border:1px solid #ffffff30;border-radius:20px;padding:18px;text-align:center;max-height:94vh;overflow-y:auto}
+.panel h1{margin:0 0 4px;font-size:24px}
+.panel p{color:#c6d5dd;font-size:12px;line-height:1.4;margin:0 0 10px}
+.tabs{display:flex;gap:6px;margin:10px 0 12px}
+.tab-btn{flex:1;padding:8px 6px;background:#10222e;color:#cbd5e1;border:1px solid #ffffff22;box-shadow:none;border-radius:10px;font-size:11px}
+.tab-btn.active{background:#f4a62a;color:#1b1b1b;border-color:#ffbd4a}
+.choices{display:flex;gap:10px;margin:10px 0}
+.choice{flex:1;background:#213d4d;border:2px solid #527083;border-radius:14px;padding:10px 6px;color:white;box-shadow:none}
+.choice.selected{border-color:#ffbd4a;background:#355365}
+.avatar{height:52px;display:flex;align-items:center;justify-content:center;font-size:40px}
+.lvl-row{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:10px 0 12px}
+.lvl-btn{padding:8px 2px;background:#213d4d;color:#fff;box-shadow:none;border:1px solid #ffffff28;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.lvl-btn.active{background:#f4a62a;color:#1b1b1b;border-color:#ffbd4a}
+.lvl-stars{font-size:9px;letter-spacing:-1px;color:#ffe082}
+.lvl-btn.active .lvl-stars{color:#5c3200}
+.lvl-meta{font-size:11.5px;color:#d6e4ec;background:#10222e;border:1px solid #ffffff22;border-radius:12px;padding:9px 11px;margin-bottom:12px;text-align:left;line-height:1.45}
+.shop-list{display:flex;flex-direction:column;gap:8px;text-align:left;margin-bottom:12px}
+.shop-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#10222e;border:1px solid #ffffff22;border-radius:12px;padding:9px 11px}
+.shop-item strong{font-size:12px;display:block;color:#fff}
+.shop-item small{font-size:10.5px;color:#b8cbd6;display:block;margin-top:2px}
+.shop-btn{padding:7px 10px;font-size:11px;box-shadow:none;white-space:nowrap}
+.shop-btn.equipped{background:#164a2e;color:#8ef5b5;border:1px solid #8ef5b5}
+.modal-actions{display:flex;gap:8px;margin-top:6px}
+#start{flex:1;padding:13px;font-size:14px}
+#resetSaveBtn{padding:13px 10px;font-size:11px;box-shadow:none}
+#toast{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:#07131de8;color:white;padding:8px 13px;border-radius:12px;font-size:11.5px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:12;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){#controls{gap:4px;flex-wrap:wrap;bottom:max(8px,env(safe-area-inset-bottom))}#controls button{padding:9px 8px;font-size:10px}#topbar{left:6px;right:6px;gap:4px}.pill{padding:6px 7px;font-size:10px}#hint{top:74px;max-width:96%;font-size:10px}#kitchenDock{top:102px;gap:5px}.cook-card{padding:6px 8px;font-size:10px}}
+@media(min-width:700px){#controls{max-width:820px;left:50%;right:auto;width:calc(100% - 24px);transform:translateX(-50%)}}
+
+#shiftSummary{display:none;background:#10222e;border:1px solid #ffbd4a66;border-radius:12px;padding:10px 12px;margin-bottom:10px;text-align:left;font-size:11.5px;line-height:1.5}
+#shiftSummary strong{color:#ffe082}
+.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.summary-box{background:#182b38;border:1px solid #ffffff1c;border-radius:9px;padding:6px 8px;text-align:center}
+.summary-box span{display:block;font-size:10px;color:#b8cbd6}
+.summary-box b{font-size:13px;color:#fff}
+.pill.streak{background:#3b1f0eee;border-color:#ff9f4388;color:#ffdf9e}
+.bubble.bill{animation:billPulse 1.1s ease-in-out infinite}
+@keyframes billPulse{0%,100%{transform:translate(-50%,-100%) scale(1)}50%{transform:translate(-50%,-105%) scale(1.06)}}
+
+
+.mode-choices{display:flex;gap:8px;margin:8px 0 10px}
+.mode-btn{flex:1;padding:9px 8px;background:#10222e;color:#d6e4ec;border:1.5px solid #ffffff26;border-radius:12px;box-shadow:none;text-align:center;font-size:11px}
+.mode-btn.selected{background:#29495c;border-color:#ffbd4a;color:#ffe082}
+.mode-btn small{display:block;font-size:9.5px;color:#b8cbd6;font-weight:600;margin-top:2px}
+.cook-card.burnt{background:#5a1919f5;border-color:#f87171}
+.cook-card.burnt .cook-fill{background:#f87171}
+.cook-card.burnt .cook-badge{background:#f87171;color:#1b0909}
+.bubble.burnt{background:#6b1d1df5;border-color:#f87171}
+.inst-box{text-align:left;background:#10222e;border:1px solid #ffffff22;border-radius:12px;padding:11px 12px;font-size:11.5px;line-height:1.55;color:#dbe7ef;margin-bottom:12px}
+.inst-box h3{margin:8px 0 3px;font-size:12px;color:#ffe082}
+.inst-box h3:first-child{margin-top:0}
+.inst-box ul{margin:4px 0 8px;padding-left:18px}
+.inst-box li{margin-bottom:3px}
+
+
+.timing-wrap{display:flex;align-items:center;gap:6px;margin-top:4px}
+.timing-track{position:relative;width:78px;height:8px;background:#ffffff24;border-radius:999px;overflow:hidden;border:1px solid #ffffff33}
+.timing-zone{position:absolute;top:0;bottom:0;left:42%;width:26%;background:#34d399aa}
+.timing-needle{position:absolute;top:-2px;bottom:-2px;width:4px;background:#fff;border-radius:2px;box-shadow:0 0 6px #000}
+.bubble.priority-bill{outline:2px solid #ffe082;box-shadow:0 0 16px #ffcf48cc}
+#chefTag{position:absolute;transform:translate(-50%,-100%);background:#091722e8;color:#ffe082;border:1px solid #ffbd4a88;border-radius:10px;padding:3px 8px;font-size:10px;font-weight:800;pointer-events:none;z-index:5;white-space:nowrap;display:none}
+
+
+#feverOverlay{position:absolute;inset:0;pointer-events:none;z-index:3;opacity:0;transition:opacity .35s ease;box-shadow:inset 0 0 64px rgba(251,191,36,.35),inset 0 0 18px rgba(249,115,22,.45)}
+#feverOverlay.active{opacity:1}
+#spotlightBanner{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%) scale(.94);background:#081622e8;color:#ffe082;border:2px solid #ffbd4a;border-radius:18px;padding:14px 22px;font-size:17px;font-weight:900;letter-spacing:.4px;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;box-shadow:0 12px 32px #00000099;text-align:center}
+#spotlightBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.coin-chip{position:fixed;width:22px;height:22px;border-radius:999px;background:radial-gradient(circle at 32% 30%,#fff3b0,#f59e0b 62%,#b45309);border:2px solid #fde68a;box-shadow:0 4px 12px rgba(0,0,0,.55);color:#451a03;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:15;transition:transform .62s cubic-bezier(.22,.85,.36,1),opacity .62s ease}
+
+
+.bubble.dirty{background:#4c1d95f5;border-color:#e879f9}
+.world-grid{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;text-align:left}
+.venue-card{background:#10222e;border:1px solid #ffffff26;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.venue-card.active{border-color:#ffbd4a;background:#1d3b4d}
+.mission-row{background:#10222e;border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px}
+.badge-pill{background:#29495c;color:#ffe082;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800}
+
+
+/* ===== CRAZY KITCHEN VISUAL REFRESH ===== */
+:root{--gold:#ffc65c;--ink:#101a27;--glass:rgba(9,22,34,.86);--mint:#73e6b0}
+html,body{background:#0b1520}
+#game:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,14,25,.26),transparent 22%,transparent 72%,rgba(5,14,25,.34));z-index:1}
+#topbar{top:max(9px,env(safe-area-inset-top));left:10px;right:10px;gap:7px;justify-content:center;filter:drop-shadow(0 5px 12px #0007)}
+.pill{background:linear-gradient(135deg,rgba(10,25,39,.94),rgba(24,49,65,.88));border:1px solid rgba(255,255,255,.19);border-radius:999px;padding:8px 12px;font-size:11px;letter-spacing:.15px;backdrop-filter:blur(10px);box-shadow:0 5px 16px #0003}
+.pill:first-child{border-color:#ffc65c99;color:#ffe3a2}
+.pill.challenge{background:linear-gradient(120deg,#42235eee,#261c45ee);border-color:#c084fc99}
+.pill.streak{background:linear-gradient(120deg,#65330fee,#35200fee);border-color:#fb923c99}
+#hint{top:55px;background:rgba(7,19,31,.82);border:1px solid #ffffff25;border-radius:999px;padding:7px 14px;font-size:11px;box-shadow:0 6px 18px #0004;backdrop-filter:blur(8px)}
+#kitchenDock{top:91px;gap:8px;max-width:min(96%,760px)}
+.cook-card{background:linear-gradient(145deg,rgba(12,34,49,.97),rgba(24,55,69,.96));border:1px solid #ffd27b99;border-radius:13px;padding:8px 12px;box-shadow:0 7px 18px #0005;backdrop-filter:blur(8px)}
+.cook-card.ready{background:linear-gradient(145deg,#145a3b,#1b8050);box-shadow:0 0 18px #34d39955}
+#controls{left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));align-items:center;filter:drop-shadow(0 6px 12px #0005)}
+#controls button{border-radius:13px;padding:11px 13px;font-size:11px;letter-spacing:.15px;transition:transform .12s,filter .12s}
+#controls button:active,.shop-btn:active,.tab-btn:active{transform:translateY(2px);filter:brightness(1.12)}
+button{background:linear-gradient(180deg,#ffd16f,#f3a52c);box-shadow:0 4px 0 #9c5c13,0 7px 15px #0003}
+button.secondary{background:linear-gradient(180deg,#25475c,#142e40);box-shadow:0 4px 0 #081b28;border:1px solid #ffffff35}
+#selector{background:radial-gradient(ellipse at 50% 8%,rgba(44,92,111,.84),rgba(4,12,22,.97) 65%);backdrop-filter:blur(7px);padding:clamp(8px,2.5vw,22px)}
+.panel{width:min(520px,100%);background:linear-gradient(155deg,rgba(29,52,66,.98),rgba(12,28,40,.98));border:1px solid #ffffff35;border-radius:24px;padding:clamp(14px,3vw,22px);box-shadow:0 25px 80px #0009,inset 0 1px #ffffff25;position:relative}
+.panel:before{content:"✦  FRESH • FAST • FUN  ✦";display:block;color:#ffd780;font-size:9px;letter-spacing:2.2px;font-weight:900;margin:0 0 7px}
+.panel h1{font-size:clamp(26px,6vw,34px);letter-spacing:.5px;text-shadow:0 3px 0 #7a401b,0 7px 20px #0008;color:#fff4d8}
+.panel>p{font-size:12px;color:#c9dce5}
+.tabs{gap:5px;overflow-x:auto;padding-bottom:3px}
+.tab-btn{min-width:max-content;border-radius:999px;padding:9px 11px;background:#0c202d;border-color:#ffffff20}
+.tab-btn.active{background:linear-gradient(180deg,#ffda83,#f5ad37);box-shadow:0 3px 12px #f59e0b44}
+.choice,.mode-btn,.lvl-btn{border-radius:14px;transition:.15s ease}
+.choice{background:linear-gradient(145deg,#29495a,#1a3546);border-color:#668596}
+.choice.selected{background:linear-gradient(145deg,#3a5966,#274557);border-color:#ffd16f;box-shadow:0 0 0 2px #ffbd4a33,inset 0 0 20px #ffc65c12}
+.lvl-btn{min-height:48px;background:linear-gradient(145deg,#29495a,#1b3546)}
+.lvl-btn.active{background:linear-gradient(145deg,#ffda83,#efa32b);box-shadow:0 4px 12px #f59e0b44}
+.lvl-meta,.inst-box{background:linear-gradient(145deg,#102735,#0b1d29);border:1px solid #ffffff24;border-radius:14px}
+.shop-item,.venue-card,.mission-row{background:linear-gradient(145deg,#183646,#102735);border-color:#ffffff24;border-radius:14px;padding:11px 12px}
+.shop-item strong{font-size:12px}.shop-item small{line-height:1.35}
+.shop-btn{border-radius:10px;background:linear-gradient(180deg,#ffda83,#f1a52e);box-shadow:0 2px 0 #9c5c13}
+.shop-btn.equipped{background:linear-gradient(180deg,#2e9c68,#17633f);color:#e2fff0;box-shadow:0 2px 0 #0d432b}
+#start{border-radius:14px;font-size:14px;letter-spacing:.6px;background:linear-gradient(180deg,#ffe29a,#f4a52c);box-shadow:0 5px 0 #9c5c13,0 9px 20px #0004}
+#toast{background:linear-gradient(120deg,#0b1d2bea,#1b3d50ee);border:1px solid #ffffff2b;border-radius:999px;padding:10px 16px;box-shadow:0 8px 22px #0006;backdrop-filter:blur(10px)}
+.bubble{border-radius:14px;padding:7px 10px;box-shadow:0 6px 18px #0007;border-width:2px;backdrop-filter:blur(6px)}
+.bubble.ready{box-shadow:0 0 18px #34d39977,0 6px 18px #0005}
+.bubble.bill{background:linear-gradient(145deg,#ffd66d,#d58b16);color:#382005;border-color:#fff0a8}
+#spotlightBanner{background:linear-gradient(145deg,#172d3c,#071521);border-color:#ffd16f;box-shadow:0 0 40px #f59e0b33,0 15px 35px #0009}
+@media(max-width:520px){#topbar{justify-content:flex-start;max-width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.pill{flex:none;font-size:10px;padding:7px 10px}#hint{top:47px;max-width:96%;font-size:10px}#kitchenDock{top:82px}.cook-card{padding:7px 9px}.cook-bar{width:52px}#controls{flex-wrap:wrap;justify-content:center}#controls>div{justify-content:center!important;flex-wrap:wrap}#controls button{padding:9px 10px;font-size:10px}.panel{max-height:96dvh}.tabs{margin-top:8px}.lvl-row{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:800px){#topbar{justify-content:center}#controls{max-width:1000px}#selector .panel{width:min(560px,100%)}}
+
+
+/* ===== PLAYER-FACING POLISH PASS ===== */
+:root{--gold:#ffd36e;--teal:#67e8c1;--glass:rgba(7,20,32,.9)}
+body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d 100%)}
+#game:after{background:linear-gradient(180deg,rgba(3,12,22,.05),transparent 28%,transparent 72%,rgba(3,12,22,.42));}
+#topbar{z-index:7;gap:8px}
+.pill{font-size:11px;padding:8px 13px;box-shadow:0 7px 22px #0005,inset 0 1px #ffffff22}
+#hint{top:57px;max-width:min(94%,680px);white-space:normal;line-height:1.25;background:rgba(5,17,29,.9);border:1px solid #ffd36e55;color:#fff3d2;box-shadow:0 8px 25px #0006}
+#controls{z-index:8;gap:8px;flex-wrap:wrap;justify-content:center}
+#controls>div{flex-wrap:wrap;justify-content:center!important}
+#controls button{min-height:40px;border:1px solid #ffffff26;box-shadow:0 4px 0 #774313,0 8px 18px #0005}
+#dashBtn{background:linear-gradient(180deg,#fff0a8,#f59e0b);color:#472507;border:1px solid #fff1b5;box-shadow:0 4px 0 #9a5a08,0 0 18px #f59e0b55}
+#dashBtn.dash-active{background:linear-gradient(180deg,#b7ffe0,#24c78a);color:#063b2a;box-shadow:0 0 22px #34d399aa;animation:dashPulse .55s ease-in-out infinite alternate}
+#dashBtn:disabled{opacity:.58;filter:saturate(.65)}
+@keyframes dashPulse{to{filter:brightness(1.15);transform:translateY(-1px)}}
+#selector{background:radial-gradient(ellipse at 50% 0%,rgba(56,112,132,.88),rgba(5,13,24,.98) 68%)}
+.panel{background:linear-gradient(155deg,rgba(32,61,76,.99),rgba(9,24,37,.99));border:1px solid #ffe0a155;box-shadow:0 30px 90px #000b,inset 0 1px #ffffff2b}
+.panel h1{font-size:clamp(30px,7vw,42px);letter-spacing:1px;color:#fff4d5;text-shadow:0 3px #92521c,0 8px 24px #0009}
+.panel h1:after{content:'✦';display:block;color:#ffd36e;font-size:15px;letter-spacing:9px;margin-top:2px;text-shadow:none}
+.panel>p{font-size:13px;color:#d8e8ef;max-width:390px;margin:0 auto 12px}
+.tab-btn{font-size:10px;padding:10px 12px}
+#start{min-height:48px;font-size:15px;letter-spacing:1px}
+.bubble{font-size:11px;padding:8px 11px;border-radius:14px;border-width:2px;box-shadow:0 8px 22px #0008}
+.bubble.ready{animation:readyGlow .8s ease-in-out infinite alternate}
+@keyframes readyGlow{to{box-shadow:0 0 22px #34d399bb,0 8px 20px #0006;transform:translate(-50%,-106%) scale(1.04)}}
+#spotlightBanner{max-width:92vw;font-size:clamp(14px,3.8vw,20px);line-height:1.3;letter-spacing:.5px}
+#toast{z-index:16;font-weight:800;border-color:#ffd36e77}
+@media(max-width:520px){
+ #topbar{top:max(6px,env(safe-area-inset-top));gap:5px}
+ .pill{font-size:9px;padding:6px 9px}
+ #hint{top:43px;font-size:9px;padding:6px 10px}
+ #kitchenDock{top:77px;max-width:98%;gap:5px}
+ .cook-card{padding:6px 8px;font-size:9px}
+ #controls{bottom:max(7px,env(safe-area-inset-bottom));gap:5px}
+ #controls button{min-height:36px;padding:8px 9px;font-size:9px}
+ #dashBtn{font-size:9px!important}
+ .panel{padding:14px 12px;border-radius:20px;max-height:97dvh}
+ .panel h1{font-size:29px}
+ .choices{gap:7px}
+ .choice{padding:8px 4px}
+ .avatar{height:44px;font-size:34px}
+ .lvl-row{gap:4px}
+ .lvl-btn{padding:7px 1px;min-height:44px}
+}
+
+
+/* Release upgrade: richer event feedback and mobile-safe panels */
+#eventRibbon{position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:9;pointer-events:none;display:none;padding:10px 16px;border:1px solid #ffe08a;border-radius:16px;background:linear-gradient(120deg,#321b48ed,#102d3bed);color:#fff1c2;font-weight:900;letter-spacing:.5px;text-align:center;box-shadow:0 10px 35px #0008;max-width:92vw}
+#eventRibbon.show{display:block;animation:eventPop .35s ease-out}
+@keyframes eventPop{from{opacity:0;transform:translate(-50%,-12px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.bubble.critic{background:linear-gradient(145deg,#56234e,#2b173c);border-color:#f0abfc;box-shadow:0 0 18px #e879f955}
+.venue-card small{color:#c7d7e1}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="feverOverlay"></div>
+<div id="spotlightBanner"></div>
+<div id="eventRibbon" aria-live="polite"></div>
+<div id="game"></div>
+<div id="bubbles"></div>
+<div id="chefTag"></div>
+<div class="popups" id="popups"></div>
+<div id="topbar">
+  <div class="pill" id="hudLevel">LV 1 · 0/240</div>
+  <div class="pill" id="hudCoins">&#129689; 100</div>
+  <div class="pill" id="hudWalks">&#10084;&#65039; 3</div>
+  <div class="pill challenge" id="hudChallenge">Goal: --</div>
+  <div class="pill streak" id="hudStreak">Streak: 0</div>
+  <div class="pill" id="hudTray">Tray: Empty</div>
+</div>
+<div id="hint">Tap Order to cook · Tap stove cards to boost · Serve before patience runs out!</div>
+<div id="kitchenDock"></div>
+<div id="controls">
+  <div style="display:flex;gap:6px">
+    <button class="secondary" id="cameraBtn">Overview</button>
+    <button class="secondary" id="soundBtn">Sound: ON</button>
+    <button id="dashBtn" title="Temporary speed boost">⚡ CHEF DASH</button>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+    <button class="secondary" id="fullBtn">Full</button>
+    <button class="secondary" id="shopBtn">Shop</button>
+    <button class="secondary" id="lvlBtn">Levels</button>
+    <button class="secondary" id="resetBtn">Reset</button>
+    <button id="waveBtn">Wave</button>
+  </div>
+</div>
+<div id="toast"></div>
+
+<div id="selector">
+  <div class="panel">
+    <h1>Crazy Kitchen</h1>
+    <p>Build your restaurant empire · Impress VIPs &amp; food critics · Defeat rivals · Expand your dining room.</p>
+    <div id="shiftSummary"></div>
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="play">Play &amp; Levels</button>
+      <button type="button" class="tab-btn" data-tab="shop">Upgrades &amp; Style</button>
+      <button type="button" class="tab-btn" data-tab="world">World Map</button>
+      <button type="button" class="tab-btn" data-tab="ops">Events &amp; Save</button>
+      <button type="button" class="tab-btn" data-tab="guide">How to Play</button>
+    </div>
+
+    <div id="tabPlay">
+            <div class="mode-choices">
+        <button type="button" class="mode-btn selected" data-mode="serve">Service Mode<small>Tap order → auto-cook &amp; serve</small></button>
+        <button type="button" class="mode-btn" data-mode="cook">Master Chef Mode<small>Prep → cook → flip/plate → burn risk</small></button>
+      </div>
+      <div class="choices">
+        <button class="choice selected" data-kind="male"><div class="avatar">&#128104;&#8205;&#127859;</div><strong>Male Chef</strong></button>
+        <button class="choice" data-kind="female"><div class="avatar">&#128105;&#8205;&#127859;</div><strong>Female Chef</strong></button>
+      </div>
+      <div class="lvl-row" id="lvlPicker"></div>
+      <div class="lvl-meta" id="lvlMeta"></div>
+    </div>
+
+    <div id="tabShop" style="display:none">
+      <div class="lvl-meta" style="display:flex;justify-content:space-between;align-items:center">
+        <span>Your Coins: <strong id="shopCoins">100</strong></span>
+        <span style="color:#ffdf9e">Upgrades persist across levels</span>
+      </div>
+      <div class="shop-list" id="shopList"></div>
+    </div>
+
+    
+    <div id="tabWorld" style="display:none">
+      <div class="lvl-meta" id="worldBanner"><strong>Empire Map</strong> · Unlock cities, cuisines &amp; beat rival restaurants.</div>
+      <div class="world-grid" id="worldList"></div>
+    </div>
+    <div id="tabOps" style="display:none">
+      <div class="lvl-meta" style="display:flex;justify-content:space-between;align-items:center">
+        <span><strong>Kitchen Festival</strong> · Bonus tips + Food Critic visits</span>
+        <button type="button" class="shop-btn" id="adDoubleBtn">Daily Login: +120 Coins</button>
+      </div>
+      <div id="missionsBox"></div>
+      <div id="achievementsBox" style="margin-top:8px"></div>
+      <div class="lvl-meta" style="margin-top:8px">
+        <strong>Save Backup (JSON)</strong>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <button type="button" class="secondary shop-btn" id="exportSaveBtn">Export</button>
+          <button type="button" class="secondary shop-btn" id="importSaveBtn">Import</button>
+        </div>
+        <textarea id="saveJsonArea" rows="3" style="width:100%;margin-top:6px;background:#091722;color:#dbe7ef;border:1px solid #ffffff28;border-radius:8px;font-size:10px;padding:6px" placeholder="Paste save JSON to restore..."></textarea>
+      </div>
+    </div>
+
+    <div id="tabGuide" style="display:none">
+      <div class="inst-box">
+        <h3>1. Choose Your Play Style</h3>
+        <ul>
+          <li><strong>Service Mode:</strong> Tap a guest's order bubble to start cooking at Tawa/Fry, tap ready cards/bubbles to serve, then collect bills.</li>
+          <li><strong>Master Chef Mode:</strong> Multi-step cooking challenge! Tap <strong>Prep</strong> to load ingredients, boost while cooking, tap <strong>FLIP / PLATE</strong> in the sweet spot before it <strong>BURNS</strong>, then serve.</li>
+        </ul>
+        <h3>2. Dish Recipe &amp; Prep Guide</h3>
+        <ul>
+          <li><strong>Masala Dosa (Tawa):</strong> Batter + Roast + Fold</li>
+          <li><strong>Idli (Tawa):</strong> Rice Mix + Steam + Plate</li>
+          <li><strong>Uttapam (Tawa):</strong> Batter + Toppings + Flip</li>
+          <li><strong>Vada (Fry):</strong> Lentil Dough + Deep Fry + Drain</li>
+          <li><strong>Poori (Fry):</strong> Wheat Roll + Puff Fry + Plate</li>
+          <li><strong>Biryani (Fry):</strong> Masala + Dum Cook + Garnish</li>
+        </ul>
+        <h3>3. Streaks, VIPs &amp; Penguin Diner Flow</h3>
+        <ul>
+          <li>Chain consecutive serves (above 20% patience) for <strong>🔥 Streak</strong> bonuses.</li>
+          <li><strong>VIP ★</strong> guests pay <strong>1.65×</strong> when served above 50% patience.</li>
+          <li>Tap pulsing <strong>Collect</strong> bubbles promptly; use <strong>Shop</strong> between shifts.</li>
+          <li>Hire a <strong>Prep Cook</strong>, <strong>Floor Server</strong> or <strong>Table Busser</strong> in the Shop for helpful automation.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="secondary" id="resetSaveBtn">Reset Save</button>
+      <button id="start">ENTER RESTAURANT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Early UI safety net: this classic script runs even when the 3D module/CDN fails. */
+(function () {
+  function showBootIssue(message) {
+    var panel = document.querySelector('#selector .panel');
+    if (!panel) return;
+    var box = document.getElementById('ckBootIssue');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ckBootIssue';
+      box.style.cssText = 'display:none;margin:10px 0 0;padding:10px 12px;border:1px solid #fb923c;border-radius:12px;background:#3b2118;color:#ffedcf;text-align:left;font:12px/1.45 Arial,sans-serif;overflow-wrap:anywhere';
+      panel.appendChild(box);
+    }
+    box.style.display = 'block';
+    box.innerHTML = '<strong>Game startup issue</strong><div id="ckBootIssueText"></div><div style="margin-top:7px;color:#fcd9a6">Keep this page open and share this message if the game still will not start.</div>';
+    var t = document.getElementById('ckBootIssueText');
+    if (t) t.textContent = String(message || 'The game engine did not finish loading.');
+  }
+  window.__CK_SHOW_BOOT_ISSUE__ = showBootIssue;
+  window.addEventListener('error', function (e) {
+    showBootIssue((e && e.message ? e.message : 'JavaScript error') + (e && e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    showBootIssue('Startup promise failed: ' + (r && r.message ? r.message : String(r || 'unknown error')));
+  });
+  document.addEventListener('click', function (e) {
+    var start = e.target && e.target.closest ? e.target.closest('#start') : null;
+    if (!start) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (typeof window.__CK_START__ === 'function') {
+      try { window.__CK_START__(); }
+      catch (err) { showBootIssue(err && err.message ? err.message : err); }
+    } else {
+      showBootIssue('The 3D game engine has not initialized, so gameplay controls are not ready. Check your internet connection and reload. If this message remains, send a screenshot of this panel.');
+    }
+  }, true);
+})();
+</script>
+<script type="module">
+// Robust Three.js loader: a failed primary CDN must not silently disable every control.
+let THREE;
+const threeSources = [
+  'https://esm.sh/three@0.160.0',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js'
+];
+let threeLoadError = null;
+for (const src of threeSources) {
+  try { THREE = await import(src); break; }
+  catch (err) { threeLoadError = err; console.warn('Three.js CDN unavailable:', src, err); }
+}
+if (!THREE) {
+  const start = document.querySelector('#start');
+  if (start) { start.disabled = false; start.textContent = 'RETRY 3D CONNECTION'; start.addEventListener('click', () => location.reload()); }
+  const message = 'Unable to load Three.js from available CDNs: ' + (threeLoadError?.message || 'network unavailable');
+  if (window.__CK_SHOW_BOOT_ISSUE__) window.__CK_SHOW_BOOT_ISSUE__(message + '. Connect to the internet and reload.');
+  throw new Error(message);
+}
+
+// Single-source dish metadata
+const DISHES = {
+  dosa:    { key: 'dosa',    label: 'Masala Dosa', station: 'cook', cookSec: 2.2, price: 80,  color: 0xe6a13c, badge: 'D', prep: 'Batter',      finish: 'Fold' },
+  idli:    { key: 'idli',    label: 'Idli',        station: 'cook', cookSec: 1.8, price: 60,  color: 0xf5f5f0, badge: 'I', prep: 'Rice Mix',    finish: 'Plate' },
+  vada:    { key: 'vada',    label: 'Vada',        station: 'fry',  cookSec: 2.0, price: 80,  color: 0x9c5a2b, badge: 'V', prep: 'Dough Ring',  finish: 'Drain' },
+  poori:   { key: 'poori',   label: 'Poori',       station: 'fry',  cookSec: 2.1, price: 90,  color: 0xf0be54, badge: 'P', prep: 'Roll Dough',  finish: 'Puff' },
+  uttapam: { key: 'uttapam', label: 'Uttapam',     station: 'cook', cookSec: 2.4, price: 105, color: 0xd97a38, badge: 'U', prep: 'Toppings',    finish: 'Flip' },
+  biryani: { key: 'biryani', label: 'Biryani',     station: 'fry',  cookSec: 2.8, price: 135, color: 0xd9532f, badge: 'B', prep: 'Masala Rice', finish: 'Garnish' }
+};
+
+function getDishMeta(key) {
+  const norm = String(key || 'dosa').toLowerCase().trim();
+  return DISHES[norm] || DISHES.dosa;
+}
+
+const LEVELS = [
+  { id: 1, name: 'Breakfast', goal: 240,  menu: ['dosa', 'idli', 'vada'],                                spawnSec: 3.4, tipBonus: 0,  nextUnlock: 2, patienceSec: 24, challenge: { type: 'serve_dish', dish: 'vada', target: 1, label: 'Serve 1 Vada', reward: 40 } },
+  { id: 2, name: 'Tiffin',    goal: 450,  menu: ['dosa', 'idli', 'vada', 'poori'],                       spawnSec: 3.1, tipBonus: 10, nextUnlock: 3, patienceSec: 22, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 60 } },
+  { id: 3, name: 'Heritage',  goal: 720,  menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam'],            spawnSec: 2.9, tipBonus: 15, nextUnlock: 4, patienceSec: 20, challenge: { type: 'serve_vip', target: 1, label: 'Serve 1 VIP', reward: 80 } },
+  { id: 4, name: 'Terrace',   goal: 1080, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.6, tipBonus: 20, nextUnlock: 5, patienceSec: 19, challenge: { type: 'serve_dish', dish: 'biryani', target: 2, label: 'Serve 2 Biryani', reward: 100 } },
+  { id: 5, name: 'Banquet',   goal: 1500, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.3, tipBonus: 30, nextUnlock: 6, patienceSec: 18, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 150 } },
+  { id: 6, name: 'Rush',      goal: 99999, endless: true, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.6, tipBonus: 25, nextUnlock: 6, patienceSec: 18, challenge: { type: 'serve_total', target: 5, label: 'Serve 5 guests', reward: 120 } }
+];
+
+const THEMES = {
+  classic: { key: 'classic', label: 'Classic Wood', cost: 0,   cloth: 0xb94c38, wall: 0xe7d9c4, signBg: '#4c3021', signText: 'CRAZY KITCHEN' },
+  royal:   { key: 'royal',   label: 'Royal Gold',   cost: 220, cloth: 0x8b5cf6, wall: 0xf1e7d0, signBg: '#3b1d5e', signText: 'ROYAL KITCHEN' },
+  emerald: { key: 'emerald', label: 'Garden Cafe',  cost: 260, cloth: 0x10b981, wall: 0xdff2e4, signBg: '#124234', signText: 'GARDEN KITCHEN' }
+};
+
+const APRONS = {
+  classic: { key: 'classic', label: 'Chef Classic', cost: 0,   male: 0x2b6685, female: 0x8c426b },
+  saffron: { key: 'saffron', label: 'Saffron Gold', cost: 160, male: 0xd97706, female: 0xea580c },
+  mint:    { key: 'mint',    label: 'Mint Fresh',   cost: 190, male: 0x0f766e, female: 0x059669 }
+};
+
+const VENUES = [
+  { id: 'hyd_tiffin', city: 'Hyderabad', name: 'Deccan Tiffin Room', cuisine: 'South Indian', cost: 0, rival: 'Spice Route', rivalGoal: 600 },
+  { id: 'goa_grill', city: 'Goa', name: 'Baga Coastal Kitchen', cuisine: 'Coastal Masala', cost: 420, rival: 'Sunset Shack', rivalGoal: 900 },
+  { id: 'blr_banquet', city: 'Bengaluru', name: 'Royal Terrace Kitchen', cuisine: 'Banquet & Fusion', cost: 850, rival: 'Silicon Spoon', rivalGoal: 1150 },
+  { id: 'chennai_coast', city: 'Chennai', name: 'Marina Spice House', cuisine: 'Coastal South Indian', cost: 1250, rival: 'Bay Leaf Bistro', rivalGoal: 1450 },
+  { id: 'mumbai_rooftop', city: 'Mumbai', name: 'Skyline Masala Club', cuisine: 'Street Food & Fusion', cost: 1750, rival: 'Crown Kitchen', rivalGoal: 1900 }
+];
+
+const MISSIONS = [
+  { id: 'srv8', label: 'Serve 8 guests', target: 8, reward: 110, key: 'served' },
+  { id: 'cln4', label: 'Clean 4 dirty tables', target: 4, reward: 95, key: 'cleaned' },
+  { id: 'vip2', label: 'Serve 2 VIP guests', target: 2, reward: 130, key: 'vips' }
+];
+
+const SAVE_KEY = 'ck_stage1_save_v4';
+
+// Web Audio SFX (lightweight, unlocked on first tap)
+let soundEnabled = true;
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundEnabled) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  } catch (_) { return null; }
+}
+function playTone(freq, dur = 0.09, type = 'sine', vol = 0.08, delay = 0) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  } catch (_) {}
+}
+function sfx(name) {
+  if (!soundEnabled) return;
+  if (name === 'order') playTone(440, 0.07, 'triangle', 0.06);
+  else if (name === 'sizzle') { playTone(180, 0.08, 'sawtooth', 0.03); playTone(220, 0.07, 'triangle', 0.03, 0.05); }
+  else if (name === 'boost') playTone(620, 0.06, 'sine', 0.05);
+  else if (name === 'ready') { playTone(784, 0.1, 'sine', 0.08); playTone(1046, 0.16, 'sine', 0.08, 0.09); }
+  else if (name === 'serve') playTone(523, 0.08, 'triangle', 0.07);
+  else if (name === 'collect') { playTone(659, 0.08, 'sine', 0.08); playTone(880, 0.12, 'sine', 0.09, 0.06); }
+  else if (name === 'vip') { playTone(587, 0.09, 'sine', 0.07); playTone(880, 0.09, 'sine', 0.07, 0.08); playTone(1174, 0.15, 'sine', 0.08, 0.16); }
+  else if (name === 'walkout') { playTone(260, 0.16, 'sawtooth', 0.06); playTone(190, 0.22, 'sawtooth', 0.06, 0.1); }
+  else if (name === 'buy') { playTone(523, 0.07, 'triangle', 0.07); playTone(784, 0.11, 'triangle', 0.08, 0.06); }
+  else if (name === 'bill') { playTone(987, 0.06, 'sine', 0.05); playTone(1318, 0.09, 'sine', 0.05, 0.06); }
+}
+
+const root = document.querySelector('#game');
+const bubblesEl = document.querySelector('#bubbles');
+const popupsEl = document.querySelector('#popups');
+const kitchenDockEl = document.querySelector('#kitchenDock');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9bc4d2);
+scene.fog = new THREE.Fog(0x9bc4d2, 18, 38);
+
+const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 100);
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (err) { document.querySelector('#selector').innerHTML='<div class="panel"><h1>3D graphics unavailable</h1><p>Please open this game in Chrome with hardware acceleration enabled. Close other heavy tabs and reload.</p></div>'; document.querySelector('#hint').textContent='WebGL is required to run Crazy Kitchen 3D.'; throw err; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x64717c, 2));
+const sun = new THREE.DirectionalLight(0xffffff, 2);
+sun.position.set(-5, 10, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+scene.add(sun);
+
+const M = (c, r = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+const floorMat = M(0xb9a58a), wallMat = M(0xe7d9c4), woodMat = M(0x80512f), darkMat = M(0x4c3021);
+const metalMat = M(0x697982, .35), redMat = M(0xb94c38), steelMat = M(0x9ba9ae, .3), greenMat = M(0x397c58);
+
+function box(p, x, y, z, a, b, c, m) {
+  const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
+  o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o;
+}
+function cyl(p, x, y, z, r1, r2, h, m, n = 20) {
+  const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, n), m);
+  o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; p.add(o); return o;
+}
+
+box(scene, 0, -.18, 0, 18, .35, 15, floorMat);
+box(scene, 0, 2, -7.45, 18, 4, .3, wallMat);
+box(scene, -8.85, 2, 0, .3, 4, 15, wallMat);
+box(scene, 8.85, 2, 0, .3, 4, 15, wallMat);
+for (let x = -8; x < 9; x += 2) {
+  for (let z = -6; z < 7; z += 2) {
+    const t = box(scene, x, .006, z, 1.96, .012, 1.96, M(((x + z) / 2) % 2 === 0 ? 0xcab99f : 0xc2af94));
+    t.castShadow = false;
+  }
+}
+box(scene, 0, .55, -5.7, 8, .9, 1.25, woodMat);
+box(scene, 0, 1.05, -5.7, 8, .12, 1.3, steelMat);
+box(scene, -5.7, 1.1, -5.9, 2.4, 1.7, .9, metalMat);
+box(scene, -5.7, 2, -5.9, 2.1, .12, .8, steelMat);
+for (let i = 0; i < 3; i++) cyl(scene, -6.4 + i * .7, 2.09, -5.9, .24, .24, .08, darkMat);
+box(scene, 3.9, .75, -5.8, 1.6, 1.5, 1.1, metalMat);
+box(scene, 3.9, 1.55, -5.8, 1.7, .12, 1.2, steelMat);
+for (let i = 0; i < 3; i++) box(scene, 3.35 + i * .55, 1.68, -5.8, .35, .08, .35, redMat);
+box(scene, 0, 3.1, -7.22, 5.8, 1.05, .12, darkMat);
+
+let signMesh = null;
+function buildSign(text = 'CRAZY KITCHEN', bg = '#4c3021') {
+  if (signMesh) scene.remove(signMesh);
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 220;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, 1024, 220);
+  x.fillStyle = '#fff'; x.font = 'bold 92px Arial'; x.textAlign = 'center';
+  x.fillText(text, 512, 142);
+  signMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 1.18), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
+  signMesh.position.set(0, 3.1, -7.14);
+  scene.add(signMesh);
+}
+buildSign();
+
+// Warm, lived-in restaurant architecture: windows, wall menu, pendant lamps and entry details.
+const accentMat = M(0xf2b84b,.42), glassMat = new THREE.MeshStandardMaterial({color:0x8bd4e8,roughness:.18,metalness:.12,transparent:true,opacity:.48}), frameMat=M(0x563824,.55);
+for (const wx of [-6.2,6.2]) {
+  box(scene,wx,2.45,-7.22,2.55,1.65,.12,frameMat);
+  box(scene,wx,2.45,-7.13,2.32,1.42,.045,glassMat);
+  box(scene,wx,2.45,-7.08,.07,1.42,.06,steelMat);
+  box(scene,wx,2.45,-7.07,2.32,.07,.06,steelMat);
+  box(scene,wx,1.55,-7.02,2.7,.12,.28,woodMat);
+}
+box(scene,0,2.15,-6.92,3.8,1.05,.14,darkMat);
+for(let i=0;i<3;i++){
+  box(scene,-1.15+i*1.15,2.12,-6.82,.78,.035,.035,accentMat);
+}
+const pendantMat=M(0x2c3540,.45), shadeMat=M(0xffd27b,.3);
+for(const x of [-5,-1.7,1.7,5]){
+  cyl(scene,x,3.35,-1.55,.035,.035,.65,pendantMat,10);
+  const shade=cyl(scene,x,3.0,-1.55,.28,.1,.22,shadeMat,18); shade.rotation.x=Math.PI;
+  const bulb=new THREE.PointLight(0xffd28a,.52,5); bulb.position.set(x,2.8,-1.55); scene.add(bulb);
+}
+box(scene,0,.025,6.55,4.4,.045,1.1,M(0x713d2c));
+for(let i=0;i<5;i++) box(scene,-1.65+i*.82,.052,6.55,.48,.012,.72,M(i%2?0xe7b85c:0xf4dfb0));
+for(const x of [-8.1,8.1]){
+  box(scene,x,1.2,5.9,.18,2.35,.18,woodMat);
+  cyl(scene,x,2.45,5.9,.22,.18,.34,shadeMat,12);
+  const glow=new THREE.PointLight(0xffc66b,.35,3);glow.position.set(x,2.35,5.9);scene.add(glow);
+}
+for(const x of [-6.8,-3.4,0,3.4,6.8]) box(scene,x,3.92,-1.2,.13,.13,12.1,frameMat);
+for(const x of [-7.25,7.25]){
+  cyl(scene,x,2.95,-3.4,.23,.18,.25,M(0x9a633b),12);
+  const leaves=new THREE.Group(); leaves.position.set(x,3.12,-3.4); scene.add(leaves);
+  for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),M(0x34865a));leaf.position.set((i-2)*.11,-.16-Math.abs(i-2)*.035,0);leaf.scale.set(.6,1.6,.55);leaf.rotation.z=(i-2)*.22;leaves.add(leaf);}
+}
+const featureGlow=new THREE.PointLight(0xffa94d,.35,9);featureGlow.position.set(0,2.4,-4.8);scene.add(featureGlow);
+
+const fxParticles = [];
+const particleGeo = new THREE.SphereGeometry(0.14, 10, 8);
+function spawnFxParticle(pos, colorHex, velY = 1.4, life = 0.75, scale = 1.0, kind = 'steam') {
+  const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.75 });
+  const m = new THREE.Mesh(particleGeo, mat);
+  m.position.copy(pos);
+  m.position.x += (Math.random() - 0.5) * 0.42;
+  m.position.z += (Math.random() - 0.5) * 0.42;
+  m.scale.setScalar(scale);
+  scene.add(m);
+  fxParticles.push({
+    mesh: m,
+    mat,
+    vx: (Math.random() - 0.5) * (kind === 'spark' ? 1.8 : 0.35),
+    vy: velY * (0.8 + Math.random() * 0.5),
+    vz: (Math.random() - 0.5) * (kind === 'spark' ? 1.8 : 0.35),
+    life,
+    maxLife: life,
+    kind
+  });
+}
+
+let shakeMag = 0;
+let hitStopTimer = 0;
+function triggerShake(mag = 0.16, hitStop = 0.03) {
+  shakeMag = Math.max(shakeMag, mag);
+  hitStopTimer = Math.max(hitStopTimer, hitStop);
+}
+
+function launchCoinArc(worldPos, count = 4) {
+  const hud = document.querySelector('#hudCoins');
+  const proj = worldPos.clone();
+  proj.y += 1.6;
+  proj.project(camera);
+  const startX = (proj.x * 0.5 + 0.5) * innerWidth;
+  const startY = (-proj.y * 0.5 + 0.5) * innerHeight;
+  const rect = hud ? hud.getBoundingClientRect() : { left: innerWidth * 0.4, top: 20, width: 80, height: 28 };
+  const endX = rect.left + rect.width * 0.5;
+  const endY = rect.top + rect.height * 0.5;
+  for (let i = 0; i < count; i++) {
+    const chip = document.createElement('div');
+    chip.className = 'coin-chip';
+    chip.textContent = '₹';
+    const spreadX = (Math.random() - 0.5) * 56;
+    const spreadY = (Math.random() - 0.5) * 32;
+    chip.style.left = `${startX + spreadX - 11}px`;
+    chip.style.top = `${startY + spreadY - 11}px`;
+    chip.style.opacity = '1';
+    document.body.appendChild(chip);
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        chip.style.transform = `translate(${endX - (startX + spreadX)}px, ${endY - (startY + spreadY)}px) scale(0.65)`;
+        chip.style.opacity = '0.15';
+      }, i * 65);
+    });
+    setTimeout(() => { if (chip.parentNode) chip.parentNode.removeChild(chip); }, 820 + i * 65);
+  }
+}
+
+function disposeGroup(obj) {
+  if (!obj) return;
+  obj.traverse(child => {
+    if (child.geometry && child.geometry !== particleGeo) {
+      try { child.geometry.dispose(); } catch (_) {}
+    }
+    if (child.material) {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      mats.forEach(m => { try { m.dispose(); } catch (_) {} });
+    }
+  });
+}
+
+function createDishProp(dishKey, scale = 1.0) {
+  const meta = getDishMeta(dishKey);
+  const g = new THREE.Group();
+  const baseMat = M(meta.color, 0.55);
+  if (meta.key === 'dosa') {
+    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.58, 14), baseMat);
+    roll.rotation.z = Math.PI / 2;
+    roll.position.y = 0.08;
+    g.add(roll);
+    const chutney = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), M(0x22c55e, 0.5));
+    chutney.position.set(0.22, 0.05, 0.16);
+    g.add(chutney);
+  } else if (meta.key === 'idli') {
+    const offsets = [[-0.11, -0.07], [0.11, -0.07], [0, 0.11]];
+    offsets.forEach(([ox, oz]) => {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6), M(0xf8fafc, 0.65));
+      dome.position.set(ox, 0.02, oz);
+      g.add(dome);
+    });
+  } else if (meta.key === 'vada') {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.075, 10, 18), baseMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.08;
+    g.add(ring);
+  } else if (meta.key === 'poori') {
+    for (let i = 0; i < 2; i++) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), baseMat);
+      puff.position.set((i - 0.5) * 0.14, 0.03 + i * 0.05, 0);
+      g.add(puff);
+    }
+  } else if (meta.key === 'uttapam') {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.06, 18), baseMat);
+    disc.position.y = 0.04;
+    g.add(disc);
+    const dotColors = [0xef4444, 0x22c55e, 0xfef08a, 0xf97316];
+    for (let i = 0; i < 5; i++) {
+      const ang = i * 1.25;
+      const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), M(dotColors[i % dotColors.length], 0.5));
+      dot.position.set(Math.cos(ang) * 0.12, 0.08, Math.sin(ang) * 0.12);
+      g.add(dot);
+    }
+  } else {
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.17, 0.15, 16), M(0xd97706, 0.4));
+    bowl.position.y = 0.07;
+    g.add(bowl);
+    const rice = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.16, 14), M(0xfef3c7, 0.6));
+    rice.position.y = 0.18;
+    g.add(rice);
+    const herb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), M(0xef4444, 0.4));
+    herb.position.set(0.05, 0.25, 0.04);
+    g.add(herb);
+  }
+  g.scale.setScalar(scale);
+  return g;
+}
+
+const tablePropGroups = [];
+const tipJarGroup = new THREE.Group();
+tipJarGroup.position.set(0, 1.13, -5.25);
+const jarGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.34, 14), new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.45, roughness: 0.15 }));
+jarGlass.position.y = 0.17;
+tipJarGroup.add(jarGlass);
+const jarCoins = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.06, 14), M(0xfbbf24, 0.25));
+jarCoins.position.y = 0.05;
+tipJarGroup.add(jarCoins);
+scene.add(tipJarGroup);
+
+function updateTableStorytelling() {
+  const th = state.theme || 'classic';
+  const fillRatio = Math.min(1, (typeof shiftCoins === 'number' ? shiftCoins : 0) / 600);
+  jarCoins.scale.y = Math.max(0.5, 1 + fillRatio * 4.2);
+  jarCoins.position.y = 0.03 + jarCoins.scale.y * 0.03;
+  tablePropGroups.forEach(tp => {
+    if (tp.candleFlame) {
+      tp.candleFlame.visible = (th === 'royal');
+    }
+    if (tp.herbPot) {
+      tp.herbPot.visible = (th === 'emerald');
+    }
+  });
+}
+
+let spotlightTimer = 0;
+function showSpotlight(text, durationSec = 1.15) {
+  const el = document.querySelector('#spotlightBanner');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  spotlightTimer = durationSec;
+}
+let eventRibbonTimer = 0;
+function showEventRibbon(text, duration = 2.4) {
+  const el = document.querySelector('#eventRibbon');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.add('show');
+  eventRibbonTimer = duration;
+}
+
+const tableCoords = [[-5, -1.6], [-1.7, -1.6], [1.7, -1.6], [5, -1.6]];
+const tables = tableCoords.map(([x, z], idx) => {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  cyl(g, 0, .78, 0, .72, .72, .16, woodMat);
+  cyl(g, 0, .38, 0, .12, .18, .72, darkMat);
+  cyl(g, 0, .05, 0, .48, .48, .1, darkMat);
+  for (const dx of [-1, 1]) {
+    box(g, dx * .95, .48, 0, .55, .12, .55, redMat);
+    for (const dz of [-.18, .18]) box(g, dx * .95, .23, dz, .08, .45, .08, darkMat);
+  }
+  const plate = cyl(g, 0, .89, 0, .34, .34, .04, M(0xffffff), 18);
+  plate.visible = false;
+  const food = cyl(g, 0, .94, 0, .24, .26, .08, M(0xe6a13c), 16);
+  food.visible = false;
+  const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  candleFlame.position.set(0.42, 0.98, -0.18);
+  candleFlame.visible = false;
+  g.add(candleFlame);
+  const herbPot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.14, 10), M(0x16a34a, 0.6));
+  herbPot.position.set(-0.42, 0.92, -0.18);
+  herbPot.visible = false;
+  g.add(herbPot);
+  tablePropGroups.push({ candleFlame, herbPot });
+  return { id: idx, x, z, seatPos: new THREE.Vector3(x, 0, -.35), occupant: null, plate, food };
+});
+
+// Optional dining expansion adds two fully functional seats, not just a cosmetic upgrade.
+function addExpansionTable(x, z, idx) {
+  if (tables.some(t => Math.abs(t.x - x) < .1 && Math.abs(t.z - z) < .1)) return;
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  cyl(g, 0, .78, 0, .72, .72, .16, woodMat);
+  cyl(g, 0, .38, 0, .12, .18, .72, darkMat);
+  cyl(g, 0, .05, 0, .48, .48, .1, darkMat);
+  for (const dx of [-1, 1]) {
+    box(g, dx * .95, .48, 0, .55, .12, .55, redMat);
+    for (const dz of [-.18, .18]) box(g, dx * .95, .23, dz, .08, .45, .08, darkMat);
+  }
+  const plate = cyl(g, 0, .89, 0, .34, .34, .04, M(0xffffff), 18); plate.visible = false;
+  const food = cyl(g, 0, .94, 0, .24, .26, .08, M(0xe6a13c), 16); food.visible = false;
+  tables.push({ id: idx, x, z, seatPos: new THREE.Vector3(x, 0, z - .35), occupant: null, plate, food });
+}
+
+// Dedicated Tawa/Cook and Fry stations with visible 3D food meshes
+const cookFoodMesh = createDishProp('dosa', 1.15);
+cookFoodMesh.position.set(-2.5, 1.15, -4.3);
+cookFoodMesh.visible = false;
+scene.add(cookFoodMesh);
+const fryFoodMesh = createDishProp('vada', 1.15);
+fryFoodMesh.position.set(2.5, 1.15, -4.3);
+fryFoodMesh.visible = false;
+scene.add(fryFoodMesh);
+
+const stations = {
+  cook: { key: 'cook', label: 'Tawa / Cook', pos: new THREE.Vector3(-2.5, 0, -4.3), slot: null, queue: [], foodMesh: cookFoodMesh },
+  fry:  { key: 'fry',  label: 'Fry Counter', pos: new THREE.Vector3(2.5,  0, -4.3), slot: null, queue: [], foodMesh: fryFoodMesh }
+};
+
+const targetRingMat = new THREE.MeshBasicMaterial({ color: 0xffe082, transparent: true, opacity: 0, side: THREE.DoubleSide });
+const targetRing = new THREE.Mesh(new THREE.RingGeometry(.38, .56, 24), targetRingMat);
+targetRing.rotation.x = -Math.PI / 2;
+targetRing.position.set(0, .035, 1.9);
+scene.add(targetRing);
+let targetPulse = 0;
+
+const stationHitMeshes = [];
+for (const key of ['cook', 'fry']) {
+  const s = stations[key];
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffbd4a, side: THREE.DoubleSide });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.46, .68, 24), ringMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(s.pos.x, .03, s.pos.z + 1.15);
+  ring.userData = { stationKey: key };
+  scene.add(ring);
+  stationHitMeshes.push(ring);
+  s.ring = ring;
+  s.ringMat = ringMat;
+}
+
+for (let i = 0; i < 3; i++) {
+  const x = -2.5 + i * 1.2;
+  box(scene, x, .9, -4.3, .95, .12, .8, steelMat);
+  box(scene, x, .45, -4.3, .85, .8, .7, woodMat);
+  cyl(scene, x, .99, -4.3, .18, .18, .06, M(0xf3e7d0));
+}
+
+function plant(x, z) {
+  cyl(scene, x, .35, z, .28, .35, .6, M(0x8b5536));
+  for (let i = 0; i < 5; i++) {
+    const l = cyl(scene, x + Math.cos(i * 1.25) * .22, .9, z + Math.sin(i * 1.25) * .22, .07, .14, .65, greenMat);
+    l.rotation.z = Math.cos(i * 1.25) * .5; l.rotation.x = Math.sin(i * 1.25) * .5;
+  }
+}
+plant(-7, -6); plant(7, -6); plant(-7, 6); plant(7, 6);
+
+function person(shirtColor = 0x2f627c, isVip = false) {
+  const g = new THREE.Group(), skin = M(0xc98e68), shirt = M(shirtColor), pants = M(0x263746), white = M(0xf1eee5), black = M(0x252525);
+  const torso = cyl(g, 0, 1.05, 0, .28, .34, .72, shirt, 16); torso.rotation.z = Math.PI;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(.23, 18, 14), skin); head.position.y = 1.62; head.castShadow = true; g.add(head);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(.235, 16, 10, 0, Math.PI * 2, 0, Math.PI * .55), black); hair.position.y = 1.69; g.add(hair);
+  if (isVip) {
+    cyl(g, 0, 1.94, 0, .22, .18, .18, M(0xffd700, .25), 8);
+  } else {
+    cyl(g, 0, 1.88, 0, .22, .22, .1, white); cyl(g, 0, 2.03, 0, .19, .19, .25, white);
+  }
+  const arms = [], legs = [];
+  for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .32, 1.3, 0); cyl(a, 0, -.23, 0, .095, .08, .48, shirt); a.rotation.z = s * .12; g.add(a); arms.push(a); }
+  for (const s of [-1, 1]) { const l = new THREE.Group(); l.position.set(s * .13, .72, 0); cyl(l, 0, -.25, 0, .12, .1, .5, pants); cyl(l, 0, -.51, .04, .13, .12, .16, black); g.add(l); legs.push(l); }
+  const tray = cyl(g, 0, 1.25, .48, .32, .28, .05, M(0xf1eee5), 14);
+  tray.visible = false;
+  const trayFood = cyl(g, 0, 1.31, .48, .21, .23, .08, M(0xe6a13c), 14);
+  trayFood.visible = false;
+  g.userData = { arms, legs, tray, trayFood, shirtMat: shirt }; return g;
+}
+
+// Persistent state & progression (fully initialized before any helper reads it)
+let state = {
+  unlocked: 1,
+  levelId: 1,
+  coins: 100,
+  bestEndless: 0,
+  stars: {},
+  upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 },
+  ownedThemes: ['classic'],
+  theme: 'classic',
+  ownedAprons: ['classic'],
+  apron: 'classic',
+  sound: true,
+  venueId: 'hyd_tiffin',
+  unlockedVenues: ['hyd_tiffin'],
+  staff: { prepCook: false, server: false, busser: false },
+  stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0, criticsServed: 0 },
+  claimedMissions: [],
+  dailyStats: { served: 0, cleaned: 0, vips: 0 },
+  dailyDate: new Date().toLocaleDateString('en-CA'),
+  dailyRewardDate: '',
+  claimedAchievements: [],
+  defeatedRivals: []
+};
+
+const ACHIEVEMENTS = [
+  { id: 'empire2', label: 'Multi-City Chef', check: () => (state.unlockedVenues || ['hyd_tiffin']).length >= 2, reward: 180 },
+  { id: 'brigade', label: 'Full Staff Brigade', check: () => Boolean(state.staff && state.staff.prepCook && state.staff.server && state.staff.busser), reward: 220 },
+  { id: 'critic_star', label: 'Critics’ Choice', check: () => (state.stats.criticsServed || 0) >= 3, reward: 300 },
+  { id: 'service_50', label: 'Service Legend · 50 guests', check: () => (state.stats.served || 0) >= 50, reward: 250 },
+  { id: 'rival_slayer', label: 'Rival Restaurant Champion', check: () => (state.stats.rivalWins || 0) >= 3, reward: 400 }
+];
+
+function syncDiningExpansion() {
+  if ((state.upgrades.tableLvl || 0) >= 1) {
+    addExpansionTable(-5, 2.45, 4);
+    addExpansionTable(5, 2.45, 5);
+  }
+}
+
+let gameplayMode = 'serve';
+
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    if (s.unlocked) state.unlocked = Math.min(6, Math.max(1, s.unlocked));
+    if (typeof s.coins === 'number') state.coins = Math.max(0, s.coins);
+    if (typeof s.bestEndless === 'number') state.bestEndless = s.bestEndless;
+    if (s.levelId) state.levelId = Math.min(state.unlocked, Math.max(1, s.levelId));
+    if (s.stars) state.stars = s.stars;
+    if (s.upgrades) state.upgrades = { ...state.upgrades, ...s.upgrades };
+    if (Array.isArray(s.ownedThemes)) state.ownedThemes = s.ownedThemes;
+    if (s.theme && THEMES[s.theme]) state.theme = s.theme;
+    if (Array.isArray(s.ownedAprons)) state.ownedAprons = s.ownedAprons;
+    if (s.apron && APRONS[s.apron]) state.apron = s.apron;
+    if (typeof s.sound === 'boolean') { state.sound = s.sound; soundEnabled = s.sound; }
+    if (s.venueId && VENUES.some(v => v.id === s.venueId)) state.venueId = s.venueId;
+    if (Array.isArray(s.unlockedVenues)) state.unlockedVenues = s.unlockedVenues.filter(id => VENUES.some(v => v.id === id));
+    if (Array.isArray(s.defeatedRivals)) state.defeatedRivals = s.defeatedRivals.filter(id => VENUES.some(v => v.id === id));
+    if (s.stats && typeof s.stats === 'object') state.stats = { ...state.stats, ...s.stats };
+    if (s.staff && typeof s.staff === 'object') state.staff = { ...state.staff, ...s.staff };
+    if (s.dailyStats && typeof s.dailyStats === 'object') state.dailyStats = { ...state.dailyStats, ...s.dailyStats };
+    if (Array.isArray(s.claimedMissions)) state.claimedMissions = s.claimedMissions;
+    if (Array.isArray(s.claimedAchievements)) state.claimedAchievements = s.claimedAchievements;
+    if (s.dailyDate) state.dailyDate = s.dailyDate;
+    if (s.dailyRewardDate) state.dailyRewardDate = s.dailyRewardDate;
+    if (s.gameplayMode === 'cook' || s.gameplayMode === 'serve') gameplayMode = s.gameplayMode;
+    state.stats.criticsServed = Math.max(0, Number(state.stats.criticsServed) || 0);
+  } catch (_) {}
+}
+function saveGame() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, gameplayMode })); } catch (_) {}
+}
+
+function chefColor() {
+  const ap = APRONS[state.apron] || APRONS.classic;
+  return selected === 'male' ? ap.male : ap.female;
+}
+
+let selected = 'male', chef = person(chefColor()); chef.position.set(0, 0, 1.9); scene.add(chef);
+
+function applyCosmetics() {
+  const th = THEMES[state.theme] || THEMES.classic;
+  redMat.color.setHex(th.cloth);
+  wallMat.color.setHex(th.wall);
+  buildSign(th.signText, th.signBg);
+  if (chef && chef.userData && chef.userData.shirtMat) {
+    chef.userData.shirtMat.color.setHex(chefColor());
+  }
+  document.querySelector('#soundBtn').textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+  document.querySelector('#soundBtn').classList.toggle('muted', !soundEnabled);
+}
+
+function cookDuration(meta) {
+  const lvl = meta.station === 'fry' ? state.upgrades.fryLvl : state.upgrades.cookLvl;
+  const mult = Math.max(0.5, 1 - lvl * 0.16);
+  return Math.max(0.9, meta.cookSec * mult);
+}
+function boostAmount() {
+  return 0.65 + state.upgrades.boostLvl * 0.35;
+}
+
+let mode = 0, target = new THREE.Vector3(0, 0, 1.9), moving = false, arrivalTimer = 0, waveUntil = 0, pendingAction = null;
+let shiftCoins = 0, trayDish = null, spawnTimer = 3.0, activeShift = false, customerSeq = 0, dockSignature = '';
+let lives = 3, walkouts = 0, servedTotal = 0, servedVips = 0, servedByDish = {}, challengeDone = false, rushTimer = 0;
+let serveStreak = 0, bestStreak = 0, lastSummary = null, burntCount = 0;
+let dashTimer = 0, dashCooldown = 0;
+const customers = [];
+
+function currentLevel() { return LEVELS.find(l => l.id === state.levelId) || LEVELS[0]; }
+
+function toast(t) {
+  const e = document.querySelector('#toast');
+  e.textContent = t; e.style.opacity = 1;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { e.style.opacity = 0; }, 1750);
+}
+window.addEventListener('error', e => toast('Recovered: ' + (e.message || 'error')));
+
+function spawnPopup(worldPos, text, cls = '') {
+  const proj = worldPos.clone(); proj.y += 2.35; proj.project(camera);
+  if (proj.z > 1) return;
+  const x = (proj.x * .5 + .5) * innerWidth;
+  const y = Math.max(90, (-proj.y * .5 + .5) * innerHeight);
+  const el = document.createElement('div');
+  el.className = 'popup ' + cls;
+  el.textContent = text;
+  el.style.left = `${x}px`; el.style.top = `${y}px`;
+  popupsEl.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
+}
+
+function syncChefTrayVisual() {
+  if (!chef || !chef.userData) return;
+  const meta = trayDish ? getDishMeta(trayDish) : null;
+  if (chef.userData.tray) chef.userData.tray.visible = Boolean(meta);
+  if (chef.userData.trayFood) {
+    chef.userData.trayFood.visible = Boolean(meta);
+    if (meta) {
+      if (chef.userData.trayFood.userData.dishKey !== meta.key) {
+        const parent = chef.userData.trayFood.parent;
+        if (parent) parent.remove(chef.userData.trayFood);
+        const prop = createDishProp(meta.key, 0.85);
+        prop.position.set(0, 1.30, 0.48);
+        prop.userData.dishKey = meta.key;
+        if (parent) parent.add(prop);
+        chef.userData.trayFood = prop;
+      }
+    }
+  }
+}
+
+function activeSlots() {
+  return ['cook', 'fry'].map(k => stations[k].slot).filter(Boolean);
+}
+
+function syncStationMeshes() {
+  for (const k of ['cook', 'fry']) {
+    const st = stations[k];
+    const job = st.slot;
+    if (st.foodMesh) {
+      const wantVis = Boolean(job);
+      if (wantVis && st.foodMesh.userData.dishKey !== job.dish) {
+        scene.remove(st.foodMesh);
+        disposeGroup(st.foodMesh);
+        const fresh = createDishProp(job.dish, 1.15);
+        fresh.position.set(st.pos.x, 1.15, st.pos.z);
+        fresh.userData.dishKey = job.dish;
+        scene.add(fresh);
+        st.foodMesh = fresh;
+      }
+      st.foodMesh.visible = wantVis;
+      if (job && job.burnt) {
+        st.foodMesh.rotation.z = 0.28;
+      } else if (job && !job.needsFinish && gameplayMode === 'cook') {
+        st.foodMesh.rotation.z = Math.PI;
+      } else if (st.foodMesh) {
+        st.foodMesh.rotation.z = 0;
+      }
+    }
+    if (st.ringMat) {
+      st.ringMat.color.setHex(!job ? 0xffbd4a : job.done ? 0x34d399 : 0xff7b29);
+    }
+  }
+}
+
+function renderKitchenDock(forceRebuild = false) {
+  const slots = activeSlots();
+  const sig = slots.map(j => `${j.stationKey}:${j.dish}:${j.done ? 1 : 0}:${j.burnt ? 1 : 0}:${j.needsFinish ? 1 : 0}:${stations[j.stationKey].queue.length}`).join('|');
+  if (!slots.length) {
+    if (dockSignature !== '') { kitchenDockEl.innerHTML = ''; dockSignature = ''; }
+    return;
+  }
+  if (forceRebuild || sig !== dockSignature) {
+    dockSignature = sig;
+    kitchenDockEl.innerHTML = '';
+    slots.forEach(job => {
+      const meta = getDishMeta(job.dish);
+      const qLen = stations[job.stationKey].queue.length;
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'cook-card' + (job.burnt ? ' burnt' : job.done ? ' ready' : '');
+      card.dataset.stationKey = job.stationKey;
+      const badgeTxt = job.burnt ? 'SCRAP' : job.done ? (job.needsFinish ? meta.finish.toUpperCase() : 'READY') : '0%';
+      card.innerHTML = `
+        <div>
+          <div>${meta.label} <span style="opacity:.8">(${job.stationKey === 'fry' ? 'Fry' : 'Tawa'}${qLen ? ' +' + qLen : ''})</span></div>
+          <div class="cook-bar"><div class="cook-fill"></div></div>
+          <div class="timing-wrap" style="display:none"><span style="font-size:9px;color:#86efac">${meta.finish}</span><div class="timing-track"><div class="timing-zone"></div><div class="timing-needle"></div></div></div>
+        </div>
+        <span class="cook-badge">${badgeTxt}</span>
+      `;
+      card.onclick = () => {
+        ensureAudio();
+        const st = stations[job.stationKey];
+        const cur = st && st.slot;
+        if (!cur) return;
+        if (cur.burnt) {
+          burntCount++;
+          serveStreak = 0;
+          if (cur.cust) cur.cust.state = 'waiting_order';
+          clearStationJob(cur);
+          sfx('walkout');
+          toast('Scrapped burnt dish — re-prep!');
+          updateHud();
+          return;
+        }
+        if (cur.done) {
+          const cust = cur.cust;
+          if (cust && cust.table && cust.table.occupant === cust && cust.state === 'ready') {
+            if (cur.needsFinish) {
+              const pos = typeof cur.timingPos === 'number' ? cur.timingPos : 55;
+              const inSweetSpot = pos >= 42 && pos <= 68;
+              cur.needsFinish = false;
+              cur.perfectFinish = inSweetSpot;
+              sfx(inSweetSpot ? 'collect' : 'serve');
+              if (inSweetSpot) triggerShake(0.11, 0.025);
+              toast(inSweetSpot ? `PERFECT ${meta.finish}! +20 bonus` : `${meta.finish} done! Tap again to serve.`);
+              setChefTag(inSweetSpot ? `Perfect ${meta.finish}!` : `${meta.finish} Done`, 1200);
+              renderKitchenDock(true);
+              return;
+            }
+            trayDish = cur.dish;
+            syncChefTrayVisual();
+            moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'serve', cust, job: cur });
+          }
+        } else {
+          boostStation(job.stationKey);
+        }
+      };
+      kitchenDockEl.appendChild(card);
+    });
+  }
+  const cards = kitchenDockEl.querySelectorAll('.cook-card');
+  cards.forEach(card => {
+    const st = stations[card.dataset.stationKey];
+    const job = st && st.slot;
+    if (!job) return;
+    const pct = job.done ? 100 : Math.max(0, Math.min(100, Math.round((1 - job.left / job.total) * 100)));
+    const fill = card.querySelector('.cook-fill');
+    const badge = card.querySelector('.cook-badge');
+    const meta = getDishMeta(job.dish);
+    if (fill) fill.style.width = `${pct}%`;
+    if (badge) badge.textContent = job.burnt ? 'SCRAP' : job.done ? (job.needsFinish ? meta.finish.toUpperCase() : 'READY') : `${pct}%`;
+    card.classList.toggle('burnt', Boolean(job.burnt));
+    card.classList.toggle('ready', Boolean(job.done && !job.burnt));
+  });
+}
+
+function checkChallenge(onComplete = false) {
+  const ch = currentLevel().challenge;
+  if (!ch || challengeDone) return;
+  let ok = false;
+  if (ch.type === 'serve_dish') ok = (servedByDish[ch.dish] || 0) >= ch.target;
+  else if (ch.type === 'serve_vip') ok = servedVips >= ch.target;
+  else if (ch.type === 'serve_total') ok = servedTotal >= ch.target;
+  else if (ch.type === 'no_walkout' && onComplete) ok = walkouts === 0;
+  if (ok) {
+    challengeDone = true;
+    state.coins += ch.reward;
+    saveGame();
+    toast(`Challenge done! +${ch.reward} bonus coins`);
+    sfx('buy');
+    spawnPopup(chef.position, `+${ch.reward} GOAL`, 'good');
+  }
+}
+
+function updateHud() {
+  const lvl = currentLevel();
+  if (lvl.endless) {
+    document.querySelector('#hudLevel').textContent = `RUSH · ${shiftCoins} pts`;
+  } else {
+    document.querySelector('#hudLevel').textContent = `LV ${lvl.id} · ${Math.min(shiftCoins, lvl.goal)}/${lvl.goal}`;
+  }
+  document.querySelector('#hudCoins').innerHTML = `&#129689; ${state.coins}`;
+  document.querySelector('#hudWalks').innerHTML = `&#10084;&#65039; ${Math.max(0, lives)}`;
+  const stEl = document.querySelector('#hudStreak');
+  if (stEl) stEl.textContent = serveStreak >= 3 ? `🔥 ×${serveStreak}` : `Streak: ${serveStreak}`;
+
+  const chEl = document.querySelector('#hudChallenge');
+  if (lvl.challenge) {
+    chEl.style.display = 'flex';
+    chEl.classList.toggle('done', challengeDone);
+    chEl.textContent = challengeDone ? `✓ ${lvl.challenge.label}` : `Goal: ${lvl.challenge.label}`;
+  } else {
+    chEl.style.display = 'none';
+  }
+
+  const slots = activeSlots();
+  if (trayDish) document.querySelector('#hudTray').textContent = `Tray: ${getDishMeta(trayDish).label}`;
+  else if (slots.length) document.querySelector('#hudTray').textContent = `Stove: ${getDishMeta(slots[0].dish).label} (${slots.length})`;
+  else document.querySelector('#hudTray').textContent = 'Tray: Empty';
+
+  syncStationMeshes();
+  renderKitchenDock(false);
+}
+
+function starString(n = 0) {
+  return '★'.repeat(n) + '☆'.repeat(Math.max(0, 3 - n));
+}
+
+function renderLevelPicker() {
+  const boxEl = document.querySelector('#lvlPicker');
+  boxEl.innerHTML = '';
+  LEVELS.forEach(l => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lvl-btn' + (l.id === state.levelId ? ' active' : '');
+    const st = l.endless ? (state.bestEndless ? `${state.bestEndless}` : '∞') : starString(state.stars[l.id] || 0);
+    b.innerHTML = `<span>${l.endless ? 'RUSH' : 'L' + l.id}</span><span class="lvl-stars">${st}</span>`;
+    b.disabled = l.id > state.unlocked;
+    b.style.opacity = l.id > state.unlocked ? '.42' : '1';
+    b.onclick = () => { state.levelId = l.id; renderLevelPicker(); updateHud(); };
+    boxEl.appendChild(b);
+  });
+  const lvl = currentLevel();
+  const menuNames = lvl.menu.map(k => getDishMeta(k).label).join(', ');
+  const chText = lvl.challenge ? `${lvl.challenge.label} (+${lvl.challenge.reward} coins)` : '—';
+  const goalLine = lvl.endless
+    ? `<strong>Endless Rush</strong> · Best: <strong>${state.bestEndless} pts</strong> · Tip: +${lvl.tipBonus}`
+    : `<strong>Lv ${lvl.id}: ${lvl.name}</strong> · Goal: <strong>${lvl.goal} pts</strong> · Tip: +${lvl.tipBonus}`;
+  document.querySelector('#lvlMeta').innerHTML =
+    `${goalLine}<br>Menu: ${menuNames}<br><span style="color:#d8b4fe">Bonus Challenge: ${chText}</span>`;
+}
+
+function renderShop() {
+  document.querySelector('#shopCoins').textContent = state.coins;
+  const list = document.querySelector('#shopList');
+  list.innerHTML = '';
+
+  const upgDefs = [
+    { key: 'cookLvl', label: 'Tawa Speed', desc: 'Faster Dosa, Idli & Uttapam cooking', base: 90, step: 90, max: 3 },
+    { key: 'fryLvl',  label: 'Fry Counter Speed', desc: 'Faster Vada, Poori & Biryani cooking', base: 100, step: 100, max: 3 },
+    { key: 'boostLvl', label: 'Tap Boost Power', desc: 'Each tap shaves extra cook time', base: 110, step: 110, max: 3 }
+  ];
+  upgDefs.forEach(u => {
+    const lvl = state.upgrades[u.key] || 0;
+    const cost = u.base + lvl * u.step;
+    const maxed = lvl >= u.max;
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div><strong>${u.label} (Lv ${lvl}/${u.max})</strong><small>${u.desc}</small></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'shop-btn';
+    btn.textContent = maxed ? 'MAX' : `${cost} coins`;
+    btn.disabled = maxed || state.coins < cost;
+    btn.onclick = () => {
+      if (maxed || state.coins < cost) return;
+      state.coins -= cost;
+      state.upgrades[u.key] = lvl + 1;
+      saveGame(); sfx('buy'); renderShop(); updateHud();
+      toast(`${u.label} upgraded!`);
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+
+  const diningLevel = state.upgrades.tableLvl || 0;
+  {
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = '<div><strong>🍽️ Dining Room Expansion</strong><small>Unlock 2 extra customer tables and increase guest capacity.</small></div>';
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'shop-btn';
+    btn.textContent = diningLevel ? 'Expanded ✓' : '650 coins';
+    btn.disabled = diningLevel >= 1 || state.coins < 650;
+    btn.onclick = () => {
+      if (diningLevel || state.coins < 650) return;
+      state.coins -= 650;
+      state.upgrades.tableLvl = 1;
+      syncDiningExpansion();
+      saveGame(); renderShop(); updateHud();
+      toast('Dining room expanded! Two new tables are ready.');
+      showSpotlight('🍽️ RESTAURANT EXPANDED!', 1.5);
+    };
+    row.appendChild(btn); list.appendChild(row);
+  }
+
+  const staffDefs = [
+    { key: 'prepCook', label: 'Prep Cook', desc: 'Keeps the active stove moving: occasional automatic boost.', cost: 360 },
+    { key: 'server', label: 'Floor Server', desc: 'Automatically serves ready guests after a short delay.', cost: 520 },
+    { key: 'busser', label: 'Table Busser', desc: 'Automatically clears dirty tables so new guests can sit.', cost: 420 }
+  ];
+  staffDefs.forEach(staff => {
+    const hired = Boolean(state.staff && state.staff[staff.key]);
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div><strong>👥 ${staff.label}</strong><small>${staff.desc}</small></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'shop-btn' + (hired ? ' equipped' : '');
+    btn.textContent = hired ? 'Hired' : `${staff.cost} coins`;
+    btn.disabled = hired || state.coins < staff.cost;
+    btn.onclick = () => {
+      if (hired || state.coins < staff.cost) return;
+      state.coins -= staff.cost;
+      state.staff = state.staff || {};
+      state.staff[staff.key] = true;
+      saveGame(); sfx('buy'); renderShop(); renderWorldAndOps(); updateHud();
+      toast(`${staff.label} joined your team!`);
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+
+  Object.values(THEMES).forEach(th => {
+    const owned = state.ownedThemes.includes(th.key);
+    const active = state.theme === th.key;
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div><strong>Theme: ${th.label}</strong><small>Wall color, table cloths &amp; sign</small></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'shop-btn' + (active ? ' equipped' : '');
+    btn.textContent = active ? 'Active' : owned ? 'Use' : `${th.cost} coins`;
+    btn.disabled = active || (!owned && state.coins < th.cost);
+    btn.onclick = () => {
+      if (!owned) {
+        if (state.coins < th.cost) return;
+        state.coins -= th.cost;
+        state.ownedThemes.push(th.key);
+      }
+      state.theme = th.key;
+      applyCosmetics(); saveGame(); sfx('buy'); renderShop(); updateHud();
+      toast(`${th.label} applied!`);
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+
+  Object.values(APRONS).forEach(ap => {
+    const owned = state.ownedAprons.includes(ap.key);
+    const active = state.apron === ap.key;
+    const row = document.createElement('div');
+    row.className = 'shop-item';
+    row.innerHTML = `<div><strong>Outfit: ${ap.label}</strong><small>Chef apron color</small></div>`;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'shop-btn' + (active ? ' equipped' : '');
+    btn.textContent = active ? 'Active' : owned ? 'Use' : `${ap.cost} coins`;
+    btn.disabled = active || (!owned && state.coins < ap.cost);
+    btn.onclick = () => {
+      if (!owned) {
+        if (state.coins < ap.cost) return;
+        state.coins -= ap.cost;
+        state.ownedAprons.push(ap.key);
+      }
+      state.apron = ap.key;
+      applyCosmetics(); saveGame(); sfx('buy'); renderShop(); updateHud();
+      toast(`${ap.label} equipped!`);
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+
+document.querySelectorAll('.mode-btn').forEach(b => {
+  b.onclick = () => {
+    gameplayMode = b.dataset.mode === 'cook' ? 'cook' : 'serve';
+    document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q === b));
+    saveGame();
+    toast(gameplayMode === 'cook' ? 'Master Chef Mode selected' : 'Service Mode selected');
+  };
+});
+
+function refreshDailyState() {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (state.dailyDate !== today) {
+    state.dailyDate = today;
+    state.dailyStats = { served: 0, cleaned: 0, vips: 0 };
+    state.claimedMissions = [];
+    saveGame();
+  }
+}
+
+function getActiveVenue() {
+  return VENUES.find(v => v.id === state.venueId) || VENUES[0];
+}
+function applyVenueAtmosphere() {
+  const palettes = {
+    hyd_tiffin: { sky: 0x9bc4d2, fog: 0x9bc4d2, floor: 0xb9a58a, wall: 0xe7d9c4, accent: 0xffc66b },
+    goa_grill: { sky: 0x78cbd0, fog: 0x78cbd0, floor: 0xc6b18b, wall: 0xd7eee8, accent: 0x42d6c3 },
+    blr_banquet: { sky: 0x8c9fc8, fog: 0x8c9fc8, floor: 0x9f927f, wall: 0xe8dfd0, accent: 0xe9c46a },
+    chennai_coast: { sky: 0x83b9d6, fog: 0x83b9d6, floor: 0xc7b28f, wall: 0xe4d9c4, accent: 0x65c9dc },
+    mumbai_rooftop: { sky: 0x566d9b, fog: 0x566d9b, floor: 0x827b83, wall: 0xd5c6b7, accent: 0xff9b54 }
+  };
+  const a = palettes[state.venueId] || palettes.hyd_tiffin;
+  scene.background.setHex(a.sky); scene.fog.color.setHex(a.fog); floorMat.color.setHex(a.floor); wallMat.color.setHex(a.wall);
+  featureGlow.color.setHex(a.accent); applyCosmetics();
+}
+function renderWorldAndOps() {
+  refreshDailyState();
+  const v = getActiveVenue();
+  const wb = document.querySelector('#worldBanner');
+  if (wb) wb.innerHTML = `<strong>Active: ${v.name} (${v.city})</strong> · Rival: <strong>${v.rival}</strong> (${v.rivalGoal} shift coins) · ${state.defeatedRivals.includes(v.id) ? '<strong style="color:#86efac">RIVAL DEFEATED ✓</strong>' : 'Beat them in one successful shift'} · Rival Wins: <strong>${state.stats.rivalWins || 0}</strong>`;
+  const wl = document.querySelector('#worldList');
+  if (wl) {
+    wl.innerHTML = '';
+    VENUES.forEach(vn => {
+      const owned = state.unlockedVenues.includes(vn.id);
+      const active = state.venueId === vn.id;
+      const div = document.createElement('div');
+      div.className = 'venue-card' + (active ? ' active' : '');
+      div.innerHTML = `<div><strong>${vn.name}</strong><div style="font-size:10.5px;color:#b8cbd6">${vn.city} · ${vn.cuisine} · Rival ${vn.rivalGoal} pts</div></div>`;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'shop-btn' + (active ? ' equipped' : '');
+      btn.textContent = active ? 'Open' : owned ? 'Switch' : `${vn.cost} coins`;
+      btn.disabled = active || (!owned && state.coins < vn.cost);
+      btn.onclick = () => {
+        if (!owned) {
+          if (state.coins < vn.cost) return;
+          state.coins -= vn.cost;
+          state.unlockedVenues.push(vn.id);
+        }
+        state.venueId = vn.id;
+        applyVenueAtmosphere();
+        saveGame(); renderWorldAndOps(); updateHud();
+        buildSign(vn.name.toUpperCase(), '#1d3b4d'); toast(`Opened ${vn.name}!`);
+      };
+      div.appendChild(btn); wl.appendChild(div);
+    });
+  }
+  const dailyBtn = document.querySelector('#adDoubleBtn');
+  if (dailyBtn) {
+    const claimedToday = state.dailyRewardDate === new Date().toLocaleDateString('en-CA');
+    dailyBtn.textContent = claimedToday ? 'Collected today ✓' : 'Daily Login: +120 Coins';
+    dailyBtn.disabled = claimedToday;
+  }
+  const mb = document.querySelector('#missionsBox');
+  if (mb) {
+    mb.innerHTML = '<div style="font-size:11.5px;font-weight:800;color:#ffe082;margin-bottom:4px">Daily Missions</div>';
+    MISSIONS.forEach(m => {
+      const cur = state.dailyStats[m.key] || 0;
+      const claimed = state.claimedMissions.includes(m.id);
+      const canClaim = !claimed && cur >= m.target;
+      const row = document.createElement('div');
+      row.className = 'mission-row';
+      row.innerHTML = `<span>${m.label} (${Math.min(cur, m.target)}/${m.target})</span>`;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'shop-btn' + (claimed ? ' equipped' : '');
+      btn.textContent = claimed ? 'Claimed' : canClaim ? `Claim +${m.reward}` : `+${m.reward}`;
+      btn.disabled = !canClaim;
+      btn.onclick = () => {
+        state.coins += m.reward;
+        state.claimedMissions.push(m.id);
+        saveGame(); sfx('buy'); renderWorldAndOps(); updateHud();
+      };
+      row.appendChild(btn); mb.appendChild(row);
+    });
+  }
+  const ab = document.querySelector('#achievementsBox');
+  if (ab) {
+    ab.innerHTML = '<div style="font-size:11.5px;font-weight:800;color:#ffe082;margin-bottom:4px">Achievements</div>';
+    ACHIEVEMENTS.forEach(a => {
+      const unlocked = a.check();
+      const claimed = state.claimedAchievements.includes(a.id);
+      const row = document.createElement('div');
+      row.className = 'mission-row';
+      row.innerHTML = `<span>${a.label}</span>`;
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'shop-btn' + (claimed ? ' equipped' : '');
+      btn.textContent = claimed ? 'Done' : unlocked ? `Claim +${a.reward}` : 'Locked';
+      btn.disabled = !unlocked || claimed;
+      btn.onclick = () => {
+        state.coins += a.reward;
+        state.claimedAchievements.push(a.id);
+        saveGame(); sfx('buy'); renderWorldAndOps(); updateHud();
+      };
+      row.appendChild(btn); ab.appendChild(row);
+    });
+  }
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelector('#tabPlay').style.display = name === 'play' ? 'block' : 'none';
+  document.querySelector('#tabShop').style.display = name === 'shop' ? 'block' : 'none';
+  const wEl = document.querySelector('#tabWorld'); if (wEl) wEl.style.display = name === 'world' ? 'block' : 'none';
+  const oEl = document.querySelector('#tabOps'); if (oEl) oEl.style.display = name === 'ops' ? 'block' : 'none';
+  const gEl = document.querySelector('#tabGuide'); if (gEl) gEl.style.display = name === 'guide' ? 'block' : 'none';
+  if (name === 'shop') renderShop();
+  else if (name === 'play') renderLevelPicker();
+  else if (name === 'world' || name === 'ops') renderWorldAndOps();
+}
+document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+function cam() {
+  if (!chef || !chef.position) return;
+  if (mode === 0) {
+    camera.position.set(0, 12, 13);
+    camera.lookAt(0, 0, -.3);
+  } else {
+    const f = new THREE.Vector3(Math.sin(chef.rotation.y), 0, Math.cos(chef.rotation.y));
+    camera.position.copy(chef.position).add(new THREE.Vector3(0, 3.1, 0)).addScaledVector(f, -5.2);
+    camera.lookAt(chef.position.x, 1.1, chef.position.z + f.z * 2);
+  }
+}
+cam();
+
+function startJobOnStation(stationKey, cust) {
+  const st = stations[stationKey];
+  if (!st || !cust) return;
+  const meta = getDishMeta(cust.dish);
+  const dur = cookDuration(meta);
+  const needsPrep = gameplayMode === 'cook';
+  const job = { dish: meta.key, cust, stationKey, total: dur, left: dur, done: false, prepped: !needsPrep, needsFinish: needsPrep, burnt: false, burnTimer: 6.5 };
+  st.slot = job;
+  cust.job = job;
+  cust.state = needsPrep ? 'prepping' : 'cooking';
+  moveChefTo(st.pos.x, st.pos.z + 1.15, null);
+  setChefTag(`${st.label}: ${meta.label}`, 1200);
+  sfx(stationKey === 'fry' ? 'sizzle' : 'order');
+  toast(`${st.label}: ${meta.label}`);
+  updateHud();
+}
+
+function enqueueOrStartCooking(cust) {
+  if (!cust || (cust.state !== 'waiting_order' && cust.state !== 'prepping')) return;
+  const meta = getDishMeta(cust.dish);
+  const st = stations[meta.station] || stations.cook;
+  if (gameplayMode === 'cook' && cust.state === 'waiting_order' && (!cust.job || !cust.job.prepped)) {
+    cust.state = 'prepping';
+    if (!st.slot) {
+      startJobOnStation(st.key, cust);
+      cust.job.prepped = true;
+      cust.state = 'cooking';
+      toast(`Prepped ${meta.prep} → cooking ${meta.label}!`);
+      return;
+    }
+  }
+  if (!st.slot) {
+    startJobOnStation(st.key, cust);
+  } else if (!st.queue.includes(cust)) {
+    cust.state = 'queued';
+    st.queue.push(cust);
+    sfx('order');
+    toast(`Queued ${meta.label} at ${st.label} (#${st.queue.length})`);
+    updateHud();
+  }
+}
+
+function boostStation(stationKey) {
+  const st = stations[stationKey];
+  if (!st) return;
+  moveChefTo(st.pos.x, st.pos.z + 1.15, null);
+  if (st.slot && !st.slot.done) {
+    st.slot.left = Math.max(0, st.slot.left - boostAmount());
+    sfx('boost');
+    for (let i = 0; i < 6; i++) spawnFxParticle(new THREE.Vector3(st.pos.x, 1.25, st.pos.z), 0xffe082, 2.2, 0.45, 0.55, 'spark');
+    toast(`${st.label} boosted!`);
+    updateHud();
+    return;
+  }
+  const waiting = customers.find(c => c && c.state === 'waiting_order' && getDishMeta(c.dish).station === stationKey);
+  if (waiting) enqueueOrStartCooking(waiting);
+  else toast(`${st.label} idle`);
+}
+
+function spawnCustomer() {
+  if (!activeShift) return;
+  const freeTable = tables.find(t => !t.occupant);
+  if (!freeTable) return;
+  const lvl = currentLevel();
+  const isCritic = lvl.id >= 3 && Math.random() < (lvl.endless ? 0.085 : 0.055);
+  const isVip = isCritic || (lvl.id >= 2 && Math.random() < (lvl.endless ? 0.25 : 0.18));
+  const dishKey = lvl.menu[Math.floor(Math.random() * lvl.menu.length)];
+  const meta = getDishMeta(dishKey);
+  const cid = ++customerSeq;
+  const shirt = isCritic ? 0x7e22ce : isVip ? 0x9d174d : [0xb85b45, 0x5a8b62, 0x8a6aaf, 0xd48c38][cid % 4];
+  const mesh = person(shirt, isVip);
+  mesh.scale.setScalar(isVip ? .94 : .88);
+  mesh.position.set(-8.2, 0, -.1);
+  scene.add(mesh);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubblesEl.appendChild(bubble);
+
+  const maxPat = lvl.patienceSec * (isVip ? 0.9 : 1);
+  const cust = {
+    id: cid,
+    table: freeTable,
+    dish: meta.key,
+    isVip,
+    isCritic,
+    state: 'enter',
+    timer: 0,
+    patience: maxPat,
+    maxPatience: maxPat,
+    job: null,
+    mesh,
+    bubble,
+    _bubbleSig: ''
+  };
+  freeTable.occupant = cust;
+  customers.push(cust);
+  if (isCritic) { sfx('vip'); triggerShake(0.16, 0.025); toast('📝 FOOD CRITIC ARRIVED! Impress them for a 2× tip!'); showEventRibbon('📝 FOOD CRITIC IN THE HOUSE · MAKE IT PERFECT!'); }
+  else if (isVip) { sfx('vip'); triggerShake(0.12, 0.02); toast(`VIP Guest! up to 1.65× points for ${meta.label}`); }
+
+  bubble.onclick = () => {
+    if (!activeShift) return;
+    ensureAudio();
+    if (cust.state === 'waiting_order' || cust.state === 'prepping') enqueueOrStartCooking(cust);
+    else if (cust.state === 'queued') toast('Waiting at station queue');
+    else if (cust.state === 'cooking') boostStation((cust.job && cust.job.stationKey) || meta.station);
+    else if (cust.state === 'burnt') { burntCount++; serveStreak = 0; clearStationJob(cust.job); cust.job = null; cust.state = 'waiting_order'; sfx('walkout'); toast('Burnt dish discarded — tap to re-cook'); updateHud(); }
+    else if (cust.state === 'ready') {
+      trayDish = cust.dish;
+      syncChefTrayVisual();
+      moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'serve', cust, job: cust.job });
+    } else if (cust.state === 'bill') {
+      moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'collect', cust });
+    } else if (cust.state === 'dirty') {
+      moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'clean', cust });
+    }
+  };
+}
+
+function clearStationJob(job) {
+  if (!job) return;
+  const st = stations[job.stationKey];
+  if (st && st.slot === job) {
+    st.slot = null;
+    while (st.queue.length > 0) {
+      const nextCust = st.queue.shift();
+      if (nextCust && nextCust.table && nextCust.table.occupant === nextCust && nextCust.state === 'queued') {
+        startJobOnStation(st.key, nextCust);
+        if (gameplayMode === 'cook' && nextCust.job) {
+          nextCust.job.prepped = true;
+          nextCust.state = 'cooking';
+        }
+        break;
+      }
+    }
+  }
+}
+
+function removeCustomer(cust) {
+  const idx = customers.indexOf(cust);
+  if (idx !== -1) customers.splice(idx, 1);
+  for (const k of ['cook', 'fry']) {
+    const qIdx = stations[k].queue.indexOf(cust);
+    if (qIdx !== -1) stations[k].queue.splice(qIdx, 1);
+  }
+  if (pendingAction && pendingAction.cust === cust) {
+    pendingAction = null;
+    trayDish = null;
+    syncChefTrayVisual();
+  }
+  if (cust.job) { clearStationJob(cust.job); cust.job = null; }
+  if (cust.table) {
+    if (cust.table.occupant === cust) cust.table.occupant = null;
+    if (cust.table.plate) cust.table.plate.visible = false;
+    if (cust.table.food) cust.table.food.visible = false;
+  }
+  if (cust.bubble && cust.bubble.parentNode) cust.bubble.parentNode.removeChild(cust.bubble);
+  if (cust.mesh && cust.mesh.parent) cust.mesh.parent.remove(cust.mesh);
+  updateHud();
+}
+
+function moveChefTo(x, z, action = null) {
+  target.set(THREE.MathUtils.clamp(x, -7.3, 7.3), 0, THREE.MathUtils.clamp(z, -6.3, 5.8));
+  if (!action || action.type !== 'serve') {
+    if (trayDish) { trayDish = null; syncChefTrayVisual(); }
+  }
+  pendingAction = action;
+  arrivalTimer = 2.6;
+  moving = true;
+  targetRing.position.set(target.x, .035, target.z);
+  targetPulse = 1.0;
+}
+
+function renderShiftSummary(title, cleared) {
+  const box = document.querySelector('#shiftSummary');
+  if (!box || !lastSummary) return;
+  const s = lastSummary;
+  box.style.display = 'block';
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <strong>${title}</strong>
+      <span style="color:${cleared ? '#86efac' : '#fca5a5'}">${cleared ? 'SHIFT CLEARED' : 'TRY AGAIN'}</span>
+    </div>
+    <div class="summary-grid">
+      <div class="summary-box"><span>Points</span><b>${s.points}</b></div>
+      <div class="summary-box"><span>Served</span><b>${s.served} (${s.vips} VIP)</b></div>
+      <div class="summary-box"><span>Best Streak</span><b>×${s.bestStreak}</b></div>
+    </div>
+    <div style="margin-top:6px;color:#cbd5e1;font-size:10.5px">
+      Walkouts: <b>${s.walkouts}</b> · Challenge: <b>${s.challenge ? 'Done ✓' : 'Missed'}</b>
+    </div>
+  `;
+}
+
+function endShift(cleared) {
+  activeShift = false;
+  moving = false;
+  pendingAction = null;
+  trayDish = null;
+  syncChefTrayVisual();
+  const lvl = currentLevel();
+  lastSummary = { points: shiftCoins, served: servedTotal, vips: servedVips, walkouts, bestStreak, challenge: challengeDone };
+  if (lvl.endless) {
+    const rushVenue = getActiveVenue();
+    if (shiftCoins >= rushVenue.rivalGoal && !state.defeatedRivals.includes(rushVenue.id)) {
+      state.defeatedRivals.push(rushVenue.id);
+      state.stats.rivalWins = (state.stats.rivalWins || 0) + 1;
+      state.coins += 220;
+      showEventRibbon(`🏆 ${rushVenue.rival.toUpperCase()} DEFEATED · +220 COINS!`, 3.2);
+    }
+    if (shiftCoins > state.bestEndless) state.bestEndless = shiftCoins;
+    saveGame();
+    renderLevelPicker();
+    showTab('play');
+    renderShiftSummary('Endless Rush Summary', true);
+    showSpotlight(`RUSH COMPLETE · ${shiftCoins} PTS`, 1.2);
+    setTimeout(() => { document.querySelector('#selector').style.display = 'flex'; }, 950);
+    toast(`Rush over! Score: ${shiftCoins} (Best: ${state.bestEndless})`);
+    return;
+  }
+  if (cleared) {
+    checkChallenge(true);
+    lastSummary.challenge = challengeDone;
+    const venue = getActiveVenue();
+    if (shiftCoins >= venue.rivalGoal && !state.defeatedRivals.includes(venue.id)) {
+      state.defeatedRivals.push(venue.id);
+      state.stats.rivalWins = (state.stats.rivalWins || 0) + 1;
+      state.coins += 220;
+      showEventRibbon(`🏆 ${venue.rival.toUpperCase()} DEFEATED · +220 COINS!`, 3.2);
+      toast(`Rival defeated! ${venue.rival} · +220 bonus coins`);
+    }
+    const earnedStars = walkouts === 0 ? 3 : walkouts === 1 ? 2 : 1;
+    state.stars[lvl.id] = Math.max(state.stars[lvl.id] || 0, earnedStars);
+    if (lvl.id < 6) {
+      state.unlocked = Math.max(state.unlocked, lvl.nextUnlock);
+      state.levelId = lvl.nextUnlock;
+    }
+    saveGame();
+    renderLevelPicker();
+    showTab('play');
+    renderShiftSummary(`Level ${lvl.id} Summary · ${starString(earnedStars)}`, true);
+    showSpotlight(`LEVEL ${lvl.id} CLEARED! ${starString(earnedStars)}`, 1.2);
+    setTimeout(() => { document.querySelector('#selector').style.display = 'flex'; }, 950);
+    toast(`Level ${lvl.id} cleared! ${starString(earnedStars)}`);
+  } else {
+    saveGame();
+    renderLevelPicker();
+    showTab('play');
+    renderShiftSummary(`Level ${lvl.id} Summary`, false);
+    document.querySelector('#selector').style.display = 'flex';
+    toast('Too many walkouts! Try again.');
+  }
+}
+
+function executeAction(action) {
+  if (!action || !action.cust) return;
+  const cust = action.cust;
+  const meta = getDishMeta(cust.dish);
+  if (action.type === 'serve' && cust.state === 'ready') {
+    if (action.job) { cust.perfectFinish = Boolean(action.job.perfectFinish); clearStationJob(action.job); cust.job = null; }
+    trayDish = null;
+    syncChefTrayVisual();
+    cust.state = 'eating';
+    cust.timer = 3.2;
+    if (cust.table && cust.table.plate && cust.table.food) {
+      cust.table.plate.visible = true;
+      if (cust.table.food && cust.table.food.parent) {
+        const tg = cust.table.food.parent;
+        tg.remove(cust.table.food);
+        const prop = createDishProp(meta.key, 0.95);
+        prop.position.set(0, 0.92, 0);
+        tg.add(prop);
+        cust.table.food = prop;
+      }
+      cust.table.food.visible = true;
+    }
+    servedTotal++;
+    servedByDish[meta.key] = (servedByDish[meta.key] || 0) + 1;
+    if (cust.isVip) servedVips++;
+    const patRatioServe = Math.max(0, Math.min(1, cust.patience / cust.maxPatience));
+    if (patRatioServe >= 0.2) {
+      serveStreak++;
+      bestStreak = Math.max(bestStreak, serveStreak);
+    } else {
+      serveStreak = 0;
+    }
+    sfx('serve');
+    checkChallenge(false);
+    toast(serveStreak >= 3 ? `Served ${meta.label}! 🔥 Streak ×${serveStreak}` : `Served ${meta.label}!`);
+    updateHud();
+  } else if (action.type === 'collect' && cust.state === 'bill') {
+    const lvl = currentLevel();
+    const patRatio = Math.max(0, Math.min(1, cust.patience / cust.maxPatience));
+    const speedTip = patRatio > 0.55 ? 10 : patRatio > 0.25 ? 5 : 0;
+    const streakBonus = serveStreak >= 3 ? Math.floor(serveStreak / 3) * 15 : 0;
+    const vipMult = cust.isCritic ? (patRatio > 0.5 ? 2.0 : 1.5) : cust.isVip ? (patRatio > 0.5 ? 1.65 : 1.25) : 1.0;
+    const base = meta.price + lvl.tipBonus + speedTip;
+    const finishBonus = cust.perfectFinish ? 20 : 0;
+    const pay = Math.round(base * vipMult) + streakBonus + finishBonus;
+    state.coins += pay;
+    shiftCoins += pay;
+    state.stats.served = (state.stats.served || 0) + 1;
+    state.dailyStats.served = (state.dailyStats.served || 0) + 1;
+    if (cust.isVip) { state.stats.vips = (state.stats.vips || 0) + 1; state.dailyStats.vips = (state.dailyStats.vips || 0) + 1; }
+    if (cust.isCritic) { state.stats.criticsServed = (state.stats.criticsServed || 0) + 1; spawnPopup(cust.mesh.position, 'CRITIC IMPRESSED!', 'vip'); showEventRibbon('⭐ CRITIC IMPRESSED · 2× REWARD!'); }
+    cust.state = 'dirty';
+    cust.dirtyTimer = 18;
+    if (cust.table) {
+      if (cust.table.plate) cust.table.plate.visible = false;
+      if (cust.table.food) cust.table.food.visible = false;
+    }
+    sfx('collect');
+    launchCoinArc(cust.mesh.position, cust.isVip ? 7 : streakBonus ? 6 : 4);
+    updateTableStorytelling();
+    const tag = [cust.isVip ? 'VIP' : '', speedTip >= 10 ? 'FAST' : '', streakBonus ? `×${serveStreak}` : ''].filter(Boolean).join(' ');
+    spawnPopup(cust.mesh.position, `+${pay}${tag ? ' ' + tag : ''}`, cust.isVip ? 'vip' : streakBonus ? 'good' : '');
+    saveGame();
+    updateHud();
+    if (!lvl.endless && shiftCoins >= lvl.goal) endShift(true);
+  } else if (action.type === 'clean' && cust.state === 'dirty') {
+    state.stats.cleaned = (state.stats.cleaned || 0) + 1;
+    state.dailyStats.cleaned = (state.dailyStats.cleaned || 0) + 1;
+    sfx('collect');
+    spawnPopup(cust.mesh.position, 'CLEANED!', 'good');
+    saveGame();
+    removeCustomer(cust);
+  }
+}
+
+document.querySelectorAll('.choice').forEach(b => {
+  b.onclick = () => {
+    selected = b.dataset.kind;
+    document.querySelectorAll('.choice').forEach(q => q.classList.toggle('selected', q === b));
+    applyCosmetics();
+  };
+});
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (document.querySelector('#selector').style.display !== 'none') return;
+  ensureAudio();
+  const r = renderer.domElement.getBoundingClientRect();
+  const v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const ray = new THREE.Raycaster(); ray.setFromCamera(v, camera);
+
+  const hits = ray.intersectObjects(stationHitMeshes, false);
+  if (hits.length > 0) {
+    const sKey = hits[0].object.userData && hits[0].object.userData.stationKey;
+    if (sKey) boostStation(sKey);
+    return;
+  }
+  const p = new THREE.Vector3();
+  if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) {
+    const dirtyCust = customers.find(c => c && c.state === 'dirty' && c.table && Math.hypot(c.table.x - p.x, c.table.z - p.z) < 1.25);
+    if (dirtyCust) {
+      moveChefTo(dirtyCust.table.seatPos.x, dirtyCust.table.seatPos.z + 1.15, { type: 'clean', cust: dirtyCust });
+    } else {
+      moveChefTo(p.x, p.z, null);
+    }
+  }
+});
+
+// Reliable shift entry
+function startRestaurant() {
+  const selector = document.querySelector('#selector');
+  const startButton = document.querySelector('#start');
+  if (startButton) startButton.disabled = true;
+  try {
+    try { ensureAudio(); } catch (audioError) { console.warn('Audio unavailable; continuing silently.', audioError); }
+
+    if (!chef || !chef.isObject3D) {
+      chef = person(chefColor());
+      scene.add(chef);
+    } else if (!chef.parent) {
+      scene.add(chef);
+    }
+    chef.visible = true;
+    chef.position.set(0, 0, 1.9);
+    if (chef.userData && chef.userData.shirtMat) chef.userData.shirtMat.color.setHex(chefColor());
+    target.copy(chef.position);
+    moving = false; pendingAction = null; arrivalTimer = 0;
+
+    shiftCoins = 0; trayDish = null; lives = 3; walkouts = 0;
+    servedTotal = 0; servedVips = 0; servedByDish = {}; challengeDone = false; rushTimer = 0;
+    serveStreak = 0; bestStreak = 0; burntCount = 0;
+    document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
+    const sumEl = document.querySelector('#shiftSummary'); if (sumEl) sumEl.style.display = 'none';
+    for (const k of ['cook', 'fry']) {
+      if (stations[k]) { stations[k].slot = null; stations[k].queue.length = 0; }
+    }
+    for (let i = customers.length - 1; i >= 0; i--) {
+      try { removeCustomer(customers[i]); } catch (cleanupError) { console.warn('Customer cleanup skipped', cleanupError); }
+    }
+    activeShift = true;
+    dashTimer = 0; dashCooldown = 0;
+    staffBoostClock = 0; staffServeClock = 0; staffCleanClock = 0;
+    spawnTimer = currentLevel().spawnSec;
+
+    if (selector) selector.style.display = 'none';
+    try { updateDashButton(); } catch (e) { console.warn('Dash HUD skipped', e); }
+    try { spawnCustomer(); } catch (e) { console.error('Initial customer spawn failed', e); toast('Restaurant open! A guest will arrive shortly.'); }
+    try { updateTableStorytelling(); } catch (e) { console.warn('Table effects skipped', e); }
+    try { updateHud(); } catch (e) { console.warn('HUD refresh skipped', e); }
+    toast(currentLevel().endless ? 'Endless Rush started!' : `Level ${currentLevel().id}: ${currentLevel().name}`);
+  } catch (err) {
+    console.error('Unable to start restaurant:', err);
+    activeShift = false;
+    if (selector) selector.style.display = 'flex';
+    toast('Could not start: ' + (err && err.message ? err.message : 'please reload'));
+  } finally {
+    if (startButton) startButton.disabled = false;
+  }
+}
+window.__CK_START__ = startRestaurant;
+document.querySelector('#start').addEventListener('click', startRestaurant);
+
+document.querySelector('#resetSaveBtn').onclick = () => {
+  try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0, criticsServed: 0 }, defeatedRivals: [], claimedMissions: [], claimedAchievements: [], dailyStats: { served: 0, cleaned: 0, vips: 0 }, dailyDate: new Date().toLocaleDateString('en-CA'), dailyRewardDate: '' });
+  soundEnabled = true;
+  gameplayMode = 'serve';
+  document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
+  applyCosmetics(); renderLevelPicker(); renderShop(); updateHud();
+  toast('Save reset to Level 1');
+};
+
+document.querySelector('#cameraBtn').onclick = () => {
+  mode = 1 - mode;
+  document.querySelector('#cameraBtn').textContent = mode ? 'Third Person' : 'Overview';
+  cam();
+};
+document.querySelector('#soundBtn').onclick = () => {
+  soundEnabled = !soundEnabled;
+  state.sound = soundEnabled;
+  saveGame();
+  applyCosmetics();
+  toast(soundEnabled ? 'Sound ON' : 'Sound OFF');
+};
+document.querySelector('#fullBtn').onclick = () => {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+};
+document.querySelector('#shopBtn').onclick = () => {
+  activeShift = false;
+  showTab('shop');
+  document.querySelector('#selector').style.display = 'flex';
+};
+document.querySelector('#lvlBtn').onclick = () => {
+  activeShift = false;
+  showTab('play');
+  document.querySelector('#selector').style.display = 'flex';
+};
+document.querySelector('#resetBtn').onclick = () => {
+  chef.position.set(0, 0, 1.9); target.copy(chef.position); moving = false; pendingAction = null; arrivalTimer = 0;
+  trayDish = null; syncChefTrayVisual(); updateHud();
+  toast('Back at starting point');
+};
+document.querySelector('#waveBtn').onclick = () => {
+  waveUntil = performance.now() + 1000;
+  toast('Welcome to Crazy Kitchen!');
+};
+
+let chefStatusText = '';
+let chefStatusUntil = 0;
+function setChefTag(txt, durMs = 1300) {
+  chefStatusText = txt || '';
+  chefStatusUntil = performance.now() + durMs;
+}
+function updateTimingMeters(now) {
+  const cards = kitchenDockEl.querySelectorAll('.cook-card');
+  cards.forEach(card => {
+    const st = stations[card.dataset.stationKey];
+    const job = st && st.slot;
+    const meter = card.querySelector('.timing-wrap');
+    if (!job || !job.done || !job.needsFinish || job.burnt || gameplayMode !== 'cook') {
+      if (meter) meter.style.display = 'none';
+      return;
+    }
+    if (meter) meter.style.display = 'flex';
+    const posPct = ((Math.sin(now * 0.0065) + 1) * 0.5) * 100;
+    job.timingPos = posPct;
+    const needle = card.querySelector('.timing-needle');
+    if (needle) needle.style.left = `calc(${posPct.toFixed(1)}% - 2px)`;
+  });
+}
+function updateChefTag() {
+  const el = document.querySelector('#chefTag');
+  if (!el || !chef || !chef.position) return;
+  if (document.querySelector('#selector').style.display !== 'none') {
+    el.style.display = 'none';
+    return;
+  }
+  let text = '';
+  if (performance.now() < chefStatusUntil && chefStatusText) {
+    text = chefStatusText;
+  } else if (trayDish) {
+    text = `Carrying ${getDishMeta(trayDish).label}`;
+  } else if (moving && pendingAction && pendingAction.type === 'collect') {
+    text = 'Collecting';
+  } else if (moving && pendingAction && pendingAction.type === 'serve') {
+    text = 'Serving';
+  } else {
+    const cookingSlot = activeSlots().find(j => !j.done && !j.burnt);
+    if (cookingSlot && mode === 1) text = `Cooking ${getDishMeta(cookingSlot.dish).label}`;
+  }
+  if (!text) {
+    el.style.display = 'none';
+    return;
+  }
+  const proj = chef.position.clone();
+  proj.y += 2.55;
+  proj.project(camera);
+  if (proj.z > 1 || Math.abs(proj.x) > 1.15 || Math.abs(proj.y) > 1.15) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  el.style.left = `${(proj.x * .5 + .5) * innerWidth}px`;
+  el.style.top = `${Math.max(116, (-proj.y * .5 + .5) * innerHeight)}px`;
+  el.textContent = text;
+}
+
+function projectBubbles() {
+  const proj = new THREE.Vector3();
+  for (const c of customers) {
+    if (!c || !c.mesh || !c.bubble) continue;
+    proj.copy(c.mesh.position); proj.y += 2.25; proj.project(camera);
+    if (proj.z > 1 || Math.abs(proj.x) > 1.15 || Math.abs(proj.y) > 1.15) {
+      if (c.bubble.style.display !== 'none') c.bubble.style.display = 'none';
+      continue;
+    }
+    if (c.bubble.style.display !== 'block') c.bubble.style.display = 'block';
+    const x = (proj.x * .5 + .5) * innerWidth;
+    const y = Math.max(122, (-proj.y * .5 + .5) * innerHeight);
+    c.bubble.style.left = `${x}px`; c.bubble.style.top = `${y}px`;
+
+    const meta = getDishMeta(c.dish);
+    const vipTag = c.isCritic ? '✦ CRITIC · ' : c.isVip ? '★ ' : '';
+    let label = '...';
+    let showPat = false;
+    let stateCls = '';
+    if (c.state === 'waiting_order') { label = `${vipTag}${gameplayMode === 'cook' ? 'Prep' : 'Order'}: ${meta.label}`; showPat = true; }
+    else if (c.state === 'prepping') { label = `${vipTag}Prep ${meta.prep}`; stateCls = 'cooking'; showPat = true; }
+    else if (c.state === 'burnt') { label = `${vipTag}BURNT! Tap Scrap`; stateCls = 'burnt'; showPat = true; }
+    else if (c.state === 'queued') { label = `${vipTag}Queue: ${meta.label}`; stateCls = 'cooking'; showPat = true; }
+    else if (c.state === 'cooking') {
+      const pct = c.job ? Math.max(0, Math.min(100, Math.round((1 - c.job.left / c.job.total) * 100))) : 0;
+      label = `${vipTag}${meta.badge}: ${pct}%`;
+      stateCls = 'cooking'; showPat = true;
+    }
+    else if (c.state === 'ready') { label = `${vipTag}Serve ${meta.label}`; stateCls = 'ready'; showPat = true; }
+    else if (c.state === 'eating') { label = 'Eating'; stateCls = 'eating'; }
+    else if (c.state === 'bill') { label = `${vipTag}Collect`; stateCls = 'bill'; }
+    else if (c.state === 'dirty') { label = 'Clean Table'; stateCls = 'dirty'; }
+
+    const pPct = showPat ? Math.max(0, Math.min(100, Math.round((c.patience / c.maxPatience) * 100))) : -1;
+    const pCol = pPct > 50 ? '#34d399' : pPct > 25 ? '#fbbf24' : '#f87171';
+    const sig = `${c.state}|${stateCls}|${c.isVip ? 1 : 0}|${label}|${pPct}`;
+    if (c._bubbleSig !== sig) {
+      c._bubbleSig = sig;
+      c.bubble.className = 'bubble' + (c.isVip ? ' vip' : '') + (c.isCritic ? ' critic' : '') + (stateCls ? ' ' + stateCls : '');
+      if (showPat) {
+        c.bubble.innerHTML = `<div>${label}</div><div class="pat-bar"><div class="pat-fill" style="width:${pPct}%;background:${pCol}"></div></div>`;
+      } else {
+        c.bubble.textContent = label;
+      }
+    }
+  }
+  for (const c of customers) {
+    if (c && c.bubble) c.bubble.classList.remove('priority-bill');
+  }
+  if (serveStreak >= 3) {
+    const billCusts = customers.filter(c => c && c.state === 'bill' && c.bubble && c.bubble.style.display !== 'none');
+    if (billCusts.length > 0) {
+      billCusts.sort((a, b) => a.id - b.id);
+      billCusts[0].bubble.classList.add('priority-bill');
+    }
+  }
+}
+
+loadSave();
+syncDiningExpansion();
+refreshDailyState();
+document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
+applyCosmetics();
+applyVenueAtmosphere();
+renderLevelPicker();
+renderWorldAndOps();
+updateHud();
+
+let last = performance.now();
+let staffBoostClock = 0, staffServeClock = 0, staffCleanClock = 0;
+let autosaveClock = 0;
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - last) / 1000, .04);
+  last = now;
+  autosaveClock += dt; if (autosaveClock >= 12) { autosaveClock = 0; saveGame(); }
+
+  if (chef && chef.userData) {
+    if (moving) {
+      arrivalTimer -= dt;
+      const dx = target.x - chef.position.x, dz = target.z - chef.position.z, d = Math.hypot(dx, dz);
+      if (d > .18 && arrivalTimer > 0) {
+        const chefSpeed = dashTimer > 0 ? 6.0 : 3.3;
+        chef.position.x += dx / d * chefSpeed * dt;
+        chef.position.z += dz / d * chefSpeed * dt;
+        chef.rotation.y = Math.atan2(dx, dz);
+        chef.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(now * .012 + i * Math.PI) * .55; });
+      } else {
+        moving = false;
+        arrivalTimer = 0;
+        chef.userData.legs.forEach(l => { l.rotation.x = 0; });
+        if (pendingAction) { const act = pendingAction; pendingAction = null; executeAction(act); }
+      }
+    } else {
+      chef.userData.legs.forEach(l => { l.rotation.x = 0; });
+    }
+    if (chef.userData.arms && chef.userData.arms[1]) {
+      chef.userData.arms[1].rotation.x = now < waveUntil ? Math.sin(now * .025) * .9 : 0;
+    }
+  }
+
+  let stateChanged = false;
+  if (activeShift) {
+    if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - dt);
+    if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - dt);
+    updateDashButton();
+    const lvl = currentLevel();
+    let spawnEvery = lvl.spawnSec;
+    if (lvl.endless) {
+      rushTimer += dt;
+      spawnEvery = Math.max(1.35, lvl.spawnSec - rushTimer * 0.012);
+    }
+    spawnTimer += dt;
+    if (spawnTimer >= spawnEvery) { spawnTimer = 0; spawnCustomer(); stateChanged = true; }
+
+    for (const k of ['cook', 'fry']) {
+      const st = stations[k];
+      const job = st.slot;
+      if (job && !job.done) {
+        job.left -= dt * (dashTimer > 0 ? 1.2 : 1);
+        if (job.left <= 0) {
+          job.left = 0;
+          job.done = true;
+          sfx('ready');
+          if (job.cust && job.cust.table && job.cust.table.occupant === job.cust) {
+            job.cust.state = 'ready';
+            toast(gameplayMode === 'cook' ? `${getDishMeta(job.dish).label}: tap ${getDishMeta(job.dish).finish}!` : `${getDishMeta(job.dish).label} ready!`);
+          }
+          stateChanged = true;
+        }
+      } else if (job && job.done && !job.burnt && gameplayMode === 'cook') {
+        job.burnTimer -= dt;
+        if (job.burnTimer <= 0) {
+          job.burnt = true;
+          sfx('walkout');
+          if (job.cust && job.cust.table && job.cust.table.occupant === job.cust) {
+            job.cust.state = 'burnt';
+          }
+          triggerShake(0.22, 0.04);
+          toast(`${getDishMeta(job.dish).label} BURNT! Scrap it.`);
+          stateChanged = true;
+        }
+      }
+    }
+    if (state.staff && state.staff.prepCook) {
+      staffBoostClock += dt;
+      if (staffBoostClock >= 5.5) {
+        staffBoostClock = 0;
+        const working = activeSlots().find(j => !j.done && !j.burnt);
+        if (working) { working.left = Math.max(.35, working.left - .55); spawnFxParticle(new THREE.Vector3(stations[working.stationKey].pos.x, 1.35, stations[working.stationKey].pos.z), 0x86efac, 1.1, .35, .35, 'spark'); }
+      }
+    }
+    if (state.staff && state.staff.server) {
+      staffServeClock += dt;
+      if (staffServeClock >= 2.4) {
+        staffServeClock = 0;
+        const readyGuest = customers.find(c => c && c.state === 'ready');
+        if (readyGuest) executeAction({ type: 'serve', cust: readyGuest, job: readyGuest.job });
+      }
+    }
+    if (state.staff && state.staff.busser) {
+      staffCleanClock += dt;
+      if (staffCleanClock >= 4.0) {
+        staffCleanClock = 0;
+        const dirtyGuest = customers.find(c => c && c.state === 'dirty');
+        if (dirtyGuest) executeAction({ type: 'clean', cust: dirtyGuest });
+      }
+    }
+    syncStationMeshes();
+    renderKitchenDock(false);
+    if (stateChanged) updateHud();
+  }
+
+  for (let i = customers.length - 1; i >= 0; i--) {
+    const c = customers[i];
+    if (!c || !c.mesh) continue;
+    if (c.state === 'enter') {
+      const dx = c.table.seatPos.x - c.mesh.position.x, dz = c.table.seatPos.z - c.mesh.position.z, d = Math.hypot(dx, dz);
+      if (d > .08) {
+        c.mesh.position.x += dx / d * 1.45 * dt; c.mesh.position.z += dz / d * 1.45 * dt;
+        c.mesh.rotation.y = Math.atan2(dx, dz);
+        c.mesh.userData.legs.forEach((l, j) => { l.rotation.x = Math.sin(now * .012 + j * Math.PI + i) * .48; });
+      } else {
+        c.state = 'waiting_order'; c.mesh.rotation.y = Math.PI;
+        c.mesh.userData.legs.forEach(l => { l.rotation.x = 0; });
+      }
+    } else if (c.state === 'waiting_order' || c.state === 'prepping' || c.state === 'queued' || c.state === 'cooking' || c.state === 'ready' || c.state === 'burnt') {
+      if (activeShift) {
+        c.patience -= dt;
+        if (c.patience <= 0) {
+          c.patience = 0;
+          walkouts++;
+          serveStreak = 0;
+          lives = Math.max(0, lives - 1);
+          sfx('walkout');
+          spawnPopup(c.mesh.position, 'LEFT!', 'bad');
+          toast('Guest lost patience and left!');
+          if (c.job) { clearStationJob(c.job); c.job = null; }
+          c.state = 'leaving';
+          updateHud();
+          if (lives <= 0) endShift(false);
+        }
+      }
+      c.mesh.position.y = .025 + Math.sin(now * .002 + i) * .025;
+    } else if (c.state === 'eating') {
+      c.timer -= dt;
+      c.mesh.position.y = .025 + Math.sin(now * .004 + i) * .025;
+      if (c.timer <= 0) { c.state = 'bill'; c.mesh.position.y = 0; sfx('bill'); }
+    } else if (c.state === 'dirty') {
+      c.dirtyTimer = (c.dirtyTimer ?? 18) - dt;
+      if (c.dirtyTimer <= 0) removeCustomer(c);
+    } else if (c.state === 'leaving') {
+      const dx = -8.5 - c.mesh.position.x, dz = -.1 - c.mesh.position.z, d = Math.hypot(dx, dz);
+      if (d > .2) {
+        c.mesh.position.x += dx / d * 1.9 * dt; c.mesh.position.z += dz / d * 1.9 * dt;
+        c.mesh.rotation.y = Math.atan2(dx, dz);
+      } else {
+        removeCustomer(c);
+      }
+    }
+  }
+
+  if (targetPulse > 0) {
+    targetPulse = Math.max(0, targetPulse - dt * 2.2);
+    targetRingMat.opacity = targetPulse * 0.75;
+    const sc = 1 + (1 - targetPulse) * 0.45;
+    targetRing.scale.set(sc, sc, 1);
+  }
+  for (const k of ['cook', 'fry']) {
+    const st = stations[k];
+    if (st && st.slot && st.slot.done && st.foodMesh) {
+      st.foodMesh.position.y = 1.2 + Math.sin(now * 0.01) * 0.05;
+    } else if (st && st.foodMesh) {
+      st.foodMesh.position.y = 1.18;
+    }
+  }
+
+  const feverActive = activeShift && (serveStreak >= 3 || currentLevel().endless);
+  const feverEl = document.querySelector('#feverOverlay');
+  if (feverEl) feverEl.classList.toggle('active', Boolean(feverActive));
+  sun.color.setHex(feverActive ? 0xffedd5 : 0xffffff);
+  sun.intensity = feverActive ? 2.35 : 2.0;
+
+  if (eventRibbonTimer > 0) { eventRibbonTimer -= dt; if (eventRibbonTimer <= 0) { const er = document.querySelector('#eventRibbon'); if (er) er.classList.remove('show'); } }
+  if (spotlightTimer > 0) {
+    spotlightTimer -= dt;
+    if (spotlightTimer <= 0) {
+      const sp = document.querySelector('#spotlightBanner');
+      if (sp) sp.classList.remove('show');
+    }
+  }
+
+  // Station steam & smoke emitters
+  for (const k of ['cook', 'fry']) {
+    const st = stations[k];
+    if (!st || !st.slot) continue;
+    if (st.slot.burnt && Math.random() < 0.35) {
+      spawnFxParticle(new THREE.Vector3(st.pos.x, 1.35, st.pos.z), 0x334155, 1.3, 0.9, 1.25, 'smoke');
+    } else if (!st.slot.done && Math.random() < 0.22) {
+      spawnFxParticle(new THREE.Vector3(st.pos.x, 1.3, st.pos.z), 0xf8fafc, 1.05, 0.75, 0.85, 'steam');
+    }
+  }
+
+  // Update FX particles
+  for (let i = fxParticles.length - 1; i >= 0; i--) {
+    const p = fxParticles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      scene.remove(p.mesh);
+      p.mat.dispose();
+      fxParticles.splice(i, 1);
+      continue;
+    }
+    p.mesh.position.x += p.vx * dt;
+    p.mesh.position.y += p.vy * dt;
+    p.mesh.position.z += p.vz * dt;
+    const ratio = p.life / p.maxLife;
+    p.mat.opacity = ratio * (p.kind === 'spark' ? 0.95 : 0.55);
+    const sc = p.kind === 'spark' ? ratio * 0.7 : (1.5 - ratio) * 1.1;
+    p.mesh.scale.setScalar(Math.max(0.08, sc));
+  }
+
+  // Guest personality: check-waving arms on bill & impatient lean
+  for (const c of customers) {
+    if (!c || !c.mesh || !c.mesh.userData) continue;
+    const arms = c.mesh.userData.arms;
+    if (c.state === 'bill' && arms && arms[1]) {
+      arms[1].rotation.x = -1.2 + Math.sin(now * 0.018 + c.id) * 0.45;
+    } else if (arms && arms[1]) {
+      arms[1].rotation.x = 0;
+    }
+    const patRatio = c.maxPatience ? c.patience / c.maxPatience : 1;
+    if ((c.state === 'waiting_order' || c.state === 'cooking') && patRatio < 0.3) {
+      c.mesh.rotation.z = Math.sin(now * 0.015 + c.id) * 0.09;
+    } else {
+      c.mesh.rotation.z = 0;
+    }
+  }
+
+  updateTimingMeters(now);
+  projectBubbles();
+  updateChefTag();
+  if (mode === 1) cam();
+  if (hitStopTimer > 0) {
+    hitStopTimer -= dt;
+  }
+  if (mode === 0) cam();
+  if (shakeMag > 0.002) {
+    camera.position.x += (Math.random() - 0.5) * shakeMag;
+    camera.position.y += (Math.random() - 0.5) * shakeMag;
+    shakeMag *= Math.pow(0.04, dt);
+  } else {
+    shakeMag = 0;
+  }
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+window.__CK_ENGINE_READY__ = true;
+
+function updateDashButton() {
+  const b = document.querySelector('#dashBtn');
+  if (!b) return;
+  if (dashTimer > 0) {
+    b.textContent = `⚡ DASH ${dashTimer.toFixed(1)}s`;
+    b.classList.add('dash-active');
+    b.disabled = false;
+  } else if (dashCooldown > 0) {
+    b.textContent = `⚡ RECHARGE ${Math.ceil(dashCooldown)}s`;
+    b.classList.remove('dash-active');
+    b.disabled = true;
+  } else {
+    b.textContent = '⚡ CHEF DASH';
+    b.classList.remove('dash-active');
+    b.disabled = !activeShift;
+  }
+}
+document.querySelector('#dashBtn')?.addEventListener('click', () => {
+  if (!activeShift || dashCooldown > 0 || dashTimer > 0) return;
+  dashTimer = 5.5;
+  dashCooldown = 20;
+  sfx('boost');
+  showSpotlight('⚡ CHEF DASH! FAST HANDS, FAST FEET!', 1.35);
+  triggerShake(0.08, 0.01);
+  for (let i = 0; i < 12; i++) spawnFxParticle(chef.position.clone().add(new THREE.Vector3((Math.random() - .5) * .7, .8, (Math.random() - .5) * .7)), 0xffd166, 2.4, .35, .55, 'spark');
+  updateDashButton();
+});
+
+document.querySelector('#adDoubleBtn')?.addEventListener('click', () => {
+  refreshDailyState();
+  const today = new Date().toLocaleDateString('en-CA');
+  if (state.dailyRewardDate === today) { toast('Daily login reward already collected!'); return; }
+  state.dailyRewardDate = today;
+  state.coins += 120; saveGame(); sfx('buy'); renderWorldAndOps(); updateHud();
+  toast('Daily login reward: +120 coins!');
+  document.querySelector('#adDoubleBtn').textContent = 'Collected today ✓';
+  document.querySelector('#adDoubleBtn').disabled = true;
+});
+document.querySelector('#exportSaveBtn')?.addEventListener('click', () => {
+  const ta = document.querySelector('#saveJsonArea');
+  if (ta) ta.value = JSON.stringify(state, null, 2);
+  toast('Save JSON exported');
+});
+document.querySelector('#importSaveBtn')?.addEventListener('click', () => {
+  const ta = document.querySelector('#saveJsonArea');
+  if (!ta || !ta.value.trim()) return;
+  try {
+    const parsed = JSON.parse(ta.value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid save');
+    const safeCoins = Number.isFinite(Number(parsed.coins)) ? Math.max(0, Math.floor(Number(parsed.coins))) : state.coins;
+    const safeUnlocked = Math.min(6, Math.max(1, Math.floor(Number(parsed.unlocked) || 1)));
+    Object.assign(state, {
+      coins: safeCoins, unlocked: safeUnlocked,
+      levelId: Math.min(safeUnlocked, Math.max(1, Math.floor(Number(parsed.levelId) || 1))),
+      bestEndless: Math.max(0, Math.floor(Number(parsed.bestEndless) || 0)),
+      stars: parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : state.stars,
+      upgrades: { ...state.upgrades, ...(parsed.upgrades || {}) },
+      staff: { ...state.staff, ...(parsed.staff || {}) },
+      stats: { ...state.stats, ...(parsed.stats || {}) },
+      ownedThemes: Array.isArray(parsed.ownedThemes) ? parsed.ownedThemes.filter(k => THEMES[k]) : state.ownedThemes,
+      ownedAprons: Array.isArray(parsed.ownedAprons) ? parsed.ownedAprons.filter(k => APRONS[k]) : state.ownedAprons,
+      theme: THEMES[parsed.theme] ? parsed.theme : state.theme,
+      apron: APRONS[parsed.apron] ? parsed.apron : state.apron,
+      venueId: VENUES.some(v => v.id === parsed.venueId) ? parsed.venueId : state.venueId,
+      unlockedVenues: Array.isArray(parsed.unlockedVenues) ? parsed.unlockedVenues.filter(id => VENUES.some(v => v.id === id)) : state.unlockedVenues,
+      defeatedRivals: Array.isArray(parsed.defeatedRivals) ? parsed.defeatedRivals.filter(id => VENUES.some(v => v.id === id)) : state.defeatedRivals,
+      claimedMissions: Array.isArray(parsed.claimedMissions) ? parsed.claimedMissions : state.claimedMissions,
+      claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : state.claimedAchievements
+    });
+    saveGame(); applyCosmetics(); applyVenueAtmosphere(); renderLevelPicker(); renderShop(); renderWorldAndOps(); updateHud();
+    toast('Save restored!');
+  } catch (_) { toast('Invalid JSON'); }
+});
+
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  if (renderer && renderer.domElement) renderer.setSize(innerWidth, innerHeight);
+  cam();
+});
+</script>
+</body>
+</html>
