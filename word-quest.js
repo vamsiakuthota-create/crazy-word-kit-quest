@@ -15,9 +15,11 @@
 
   let currentMode = 'crossword';
   let timerId = null;
+  let activeCleanup = null;
 
   function stopTimer() {
     if (timerId) { clearInterval(timerId); timerId = null; }
+    if (typeof activeCleanup === 'function') { activeCleanup(); activeCleanup = null; }
   }
 
   function dayOfYear(d) {
@@ -59,6 +61,18 @@
       .tile-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0; }
       .letter-tile { min-width:46px; height:46px; border-radius:12px; border:2px solid #93c5fd; background:#1e3a8a; color:#fff; font-weight:900; font-size:1.1rem; cursor:pointer; touch-action:manipulation; }
       .letter-tile.used { opacity:0.35; }
+
+      .tc-card { background: linear-gradient(180deg, rgba(30,41,59,0.95), rgba(15,23,42,0.98)); border:2px solid rgba(253,224,71,0.35); border-radius:20px; padding:16px; margin-bottom:14px; text-align:center; }
+      .tc-clue { font-size:1.15rem; font-weight:900; color:#fde047; margin-bottom:8px; }
+      .tc-slots { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:10px 0; }
+      .tc-slot { min-width:38px; height:42px; border-radius:10px; border:2px dashed rgba(255,255,255,0.35); display:grid; place-items:center; font-weight:900; font-size:1.2rem; color:#fff; background:rgba(255,255,255,0.06); }
+      .tc-slot.filled { border-style:solid; border-color:#38bdf8; background:#1d4ed8; }
+      .tc-board { display:grid; gap:6px; max-width:420px; margin:12px auto; touch-action:manipulation; user-select:none; }
+      .tc-tile { aspect-ratio:1; border-radius:12px; border:2px solid rgba(255,255,255,0.22); background:#fef3c7; color:#0f172a; font-weight:900; font-size:1.05rem; cursor:pointer; display:grid; place-items:center; box-shadow:0 3px 0 #d97706; transition:transform 0.08s ease; }
+      .tc-tile:active { transform:translateY(2px); }
+      .tc-tile.picked { background:#fde047; border-color:#fff; }
+      .tc-tile.cleared { opacity:0.22; background:#4ade80; box-shadow:none; }
+
       .vocab-card { margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(30,41,59,0.92); border-left:4px solid #38bdf8; }
       @media (max-width:520px) { .cw-cell { width:34px; height:34px; font-size:0.95rem; } }
     `;
@@ -111,6 +125,7 @@
       <div class="wq-actions">
         <button id="wq-daily-btn" class="btn-sec">📅 Today's Challenge (Day ${dailyIdx + 1})</button>
         <button id="wq-continue-btn" class="btn-sec">▶ Continue Day ${Math.min(365, s.unlockedLevel || 1)}</button>
+        ${(window.WQ_TILE_CLEAR_LEVELS || []).map((t) => `<button class="btn-sec wq-tc-btn" data-tc="${t.level}">🧱 Tile Level ${t.level}</button>`).join('')}
       </div>
       <div class="wq-mode-strip">
         ${MODE_META.map((m) => `<button class="wq-mode-btn ${currentMode === m.id ? 'active' : ''}" data-mode="${m.id}"><div>${m.icon} <strong>${m.name}</strong></div><small style="color:#cbd5e1">${m.desc}</small></button>`).join('')}
@@ -125,6 +140,16 @@
     `;
     $('wq-daily-btn').onclick = () => openLevel(window.WQ_LEVELS[dailyIdx], currentMode);
     $('wq-continue-btn').onclick = () => openLevel(window.WQ_LEVELS[Math.min(365, s.unlockedLevel || 1) - 1], currentMode);
+    box.querySelectorAll('.wq-tc-btn').forEach((btn) => {
+      btn.onclick = () => {
+        const tcLevel = (window.WQ_TILE_CLEAR_LEVELS || []).find((t) => t.level === +btn.dataset.tc);
+        if (!tcLevel) return;
+        $('wq-header-title').textContent = 'Tile Clear • Level ' + tcLevel.level;
+        box.innerHTML = `<div class="wq-arena"><div class="wq-arena-top"><button id="wq-tc-back" class="btn-sec">← Back</button><strong>🧱 ${esc(tcLevel.title)}</strong></div><div id="wq-tc-stage"></div></div>`;
+        $('wq-tc-back').onclick = window.renderWQChapters;
+        runTileClearLevel($('wq-tc-stage'), tcLevel);
+      };
+    });
     box.querySelectorAll('.wq-mode-btn').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -199,6 +224,104 @@
     else if (currentMode === 'scramble') runScramble(stage, level);
     else if (currentMode === 'picture') runPictureQuiz(stage, level);
     else runMissingLetters(stage, level);
+  }
+
+
+  function runTileClearLevel(stage, tcLevel) {
+    const isMulti = Array.isArray(tcLevel.targets);
+    const targets = isMulti ? tcLevel.targets.slice() : [tcLevel.answer];
+    const found = new Set();
+    let picked = [];
+
+    stage.innerHTML = `
+      <div class="tc-card">
+        <div style="font-size:0.85rem;color:#93c5fd;font-weight:800">BONUS TILE-CLEAR • LEVEL ${tcLevel.level}</div>
+        <div class="tc-clue">${esc(tcLevel.clue)}</div>
+        <div id="tc-slots" class="tc-slots"></div>
+        <div id="tc-targets" style="font-size:0.9rem;color:#cbd5e1;margin-top:6px">
+          ${isMulti ? 'Targets: ' + targets.map((t) => `<span data-t="${t}">${t}</span>`).join(' • ') : `Answer length: ${tcLevel.answer.length} letters`}
+        </div>
+      </div>
+      <div id="tc-board" class="tc-board" style="grid-template-columns:repeat(${tcLevel.cols || 6}, minmax(40px, 1fr))"></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+        <button id="tc-back-btn" class="btn-sec">⌫ Undo</button>
+        <button id="tc-clear-btn" class="btn-sec">Clear</button>
+        <button id="tc-hint-btn" class="btn-sec">💡 Hint</button>
+        <button id="tc-submit-btn" class="btn-sec">✓ Submit</button>
+      </div>
+      <div id="tc-msg" style="margin-top:10px;text-align:center"></div>
+    `;
+
+    const board = $('tc-board');
+    const slots = $('tc-slots');
+    const renderSlots = () => {
+      const current = picked.map((p) => p.ch).join('');
+      const len = isMulti ? Math.max(4, current.length) : tcLevel.answer.length;
+      slots.innerHTML = Array.from({ length: len }, (_, i) => {
+        const ch = current[i] || '';
+        return `<div class="tc-slot ${ch ? 'filled' : ''}">${esc(ch)}</div>`;
+      }).join('');
+    };
+    renderSlots();
+
+    tcLevel.tiles.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'tc-tile';
+      btn.textContent = ch;
+      btn.dataset.idx = idx;
+      btn.addEventListener('click', () => {
+        if (btn.classList.contains('cleared')) return;
+        const existingPos = picked.findIndex((p) => p.idx === idx);
+        if (existingPos >= 0) {
+          picked.splice(existingPos, 1);
+          btn.classList.remove('picked');
+        } else {
+          picked.push({ idx, ch, el: btn });
+          btn.classList.add('picked');
+        }
+        renderSlots();
+      });
+      board.appendChild(btn);
+    });
+
+    const resetPick = () => {
+      picked.forEach((p) => p.el.classList.remove('picked'));
+      picked = [];
+      renderSlots();
+    };
+
+    $('tc-back-btn').onclick = () => {
+      const last = picked.pop();
+      if (last && last.el) last.el.classList.remove('picked');
+      renderSlots();
+    };
+    $('tc-clear-btn').onclick = resetPick;
+    $('tc-hint-btn').onclick = () => {
+      $('tc-msg').innerHTML = `<p style="color:#fde047">💡 ${esc(tcLevel.hint)}</p>`;
+    };
+    $('tc-submit-btn').onclick = () => {
+      const word = picked.map((p) => p.ch).join('');
+      const match = targets.find((t) => t === word && !found.has(t));
+      if (match) {
+        found.add(match);
+        picked.forEach((p) => { p.el.classList.remove('picked'); p.el.classList.add('cleared'); });
+        picked = [];
+        renderSlots();
+        window.playSfx('ok');
+        const span = stage.querySelector(`[data-t="${match}"]`);
+        if (span) span.style.textDecoration = 'line-through';
+        if (found.size === targets.length) {
+          const rew = rewardLevel(tcLevel.level, 3, 3);
+          $('tc-msg').innerHTML = `<p style="color:#4ade80">🎉 Board cleared! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+        } else {
+          $('tc-msg').innerHTML = `<p style="color:#4ade80">✓ Found ${esc(match)} (${found.size}/${targets.length})</p>`;
+        }
+      } else {
+        window.playSfx('bad');
+        $('tc-msg').innerHTML = `<p style="color:#fbbf24">Not a match yet — try another tile combination.</p>`;
+        resetPick();
+      }
+    };
   }
 
   // 1. REAL INTERSECTING CROSSWORD
@@ -345,6 +468,7 @@
     }));
     const onPointerUp = () => { if (dragging) { dragging = false; commitSel(); } };
     window.addEventListener('pointerup', onPointerUp);
+    activeCleanup = () => window.removeEventListener('pointerup', onPointerUp);
   }
 
   // 3. WORD CONNECT

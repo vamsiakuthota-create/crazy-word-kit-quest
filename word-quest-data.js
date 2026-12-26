@@ -80,6 +80,55 @@
     return [a, b];
   }
 
+
+  window.WQ_TILE_CLEAR_LEVELS = [
+    {
+      level: 1,
+      title: 'Opposite of fast is:',
+      clue: 'Opposite of fast is:',
+      answer: 'SLOW',
+      hint: 'Starts with S • Opposite of fast',
+      tiles: ['U','N','G','L','O','N','O','Y','R','H','S','G','H','E','I','A','M','A','R','A','G','P','R','E','T','V','H','P','Y','H','S','Y','T','F','A','T','L','O','W'],
+      cols: 6
+    },
+    {
+      level: 2,
+      title: 'Opposite of hot is:',
+      clue: 'Opposite of hot is:',
+      answer: 'COLD',
+      hint: 'Starts with C • Chilly temperature',
+      tiles: ['C','O','L','D','S','U','N','W','A','R','M','I','C','E','F','R','O','S','T','H','E','A','T','B','L','U','E','S','N','O','W','W','I','N','D'],
+      cols: 7
+    },
+    {
+      level: 3,
+      title: 'Find words to clear the board:',
+      clue: 'Tap matching tiles to spell DUCK, HAND, and CAKE',
+      targets: ['DUCK', 'HAND', 'CAKE'],
+      hint: 'Look for 4-letter everyday words',
+      tiles: ['D','U','C','K','A','N','H','A','N','D','E','D','C','A','K','E','I','M','O','O','R','P','K','I','L','K','F','T','S','P'],
+      cols: 6
+    },
+    {
+      level: 4,
+      title: 'Synonym of brave is:',
+      clue: 'Synonym of brave is:',
+      answer: 'BOLD',
+      hint: 'Starts with B • Fearless',
+      tiles: ['B','O','L','D','F','E','A','R','S','H','Y','C','A','L','M','T','I','M','I','D','H','E','R','O','S','W','I','F','T'],
+      cols: 6
+    },
+    {
+      level: 5,
+      title: 'Opposite of ancient is:',
+      clue: 'Opposite of ancient is:',
+      answer: 'MODERN',
+      hint: 'Starts with M • Up to date',
+      tiles: ['M','O','D','E','R','N','O','L','D','P','A','S','T','N','E','W','E','R','A','T','I','M','E','R','E','T','R','O'],
+      cols: 7
+    }
+  ];
+
   window.WQ_BANK = BANK;
   window.WQ_CHAPTERS = CHAPTERS;
   window.WQ_MODES = MODES;
