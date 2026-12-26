@@ -1,7 +1,8 @@
 (function () {
   'use strict';
+
   const BANK = [
-    { word:'APPLE', emoji:'🍎', meaning:'A crisp, sweet fruit that grows on trees.', example:'She packed a red apple for lunch.', synonym:'POME', opposite:'NONE' },
+    { word:'APPLE', emoji:'🍎', meaning:'A crisp, sweet fruit that grows on trees.', example:'She packed a red apple for lunch.', synonym:'POME', opposite:'CORE' },
     { word:'BREAD', emoji:'🍞', meaning:'A baked food made from flour and water.', example:'Fresh bread smelled warm in the kitchen.', synonym:'LOAF', opposite:'CRUMB' },
     { word:'WATER', emoji:'💧', meaning:'A clear liquid needed for all life.', example:'Drink clean water after playing.', synonym:'AQUA', opposite:'DROUGHT' },
     { word:'CLOUD', emoji:'☁️', meaning:'A visible mass of tiny water drops in the sky.', example:'A white cloud drifted over the hill.', synonym:'MIST', opposite:'CLEAR' },
@@ -40,18 +41,26 @@
     { word:'WISDOM', emoji:'🦉', meaning:'Deep understanding and good judgement.', example:'Elders share wisdom through stories.', synonym:'INSIGHT', opposite:'FOLLY' },
     { word:'THRIVE', emoji:'🌳', meaning:'To grow or develop very well.', example:'Flowers thrive in rich soil.', synonym:'PROSPER', opposite:'FAIL' },
     { word:'RESCUE', emoji:'🚒', meaning:'To save someone from danger.', example:'Firefighters rescue trapped animals.', synonym:'SAVE', opposite:'ABANDON' },
-    { word:'EXPLORE', emoji:'🧭', meaning:'To travel through an area to learn about it.', example:'We explore the forest trail.', synonym:'DISCOVER', opposite:'IGNORE' }
+    { word:'EXPLORE', emoji:'🧭', meaning:'To travel through an area to learn about it.', example:'We explore the forest trail.', synonym:'DISCOVER', opposite:'IGNORE' },
+    { word:'HARMONY', emoji:'🎼', meaning:'Agreement, peace, and pleasing balance.', example:'The choir sang in close harmony.', synonym:'UNITY', opposite:'DISCORD' },
+    { word:'JOURNEY', emoji:'🧳', meaning:'Traveling from one place to another.', example:'Our family journey to the coast was joyful.', synonym:'VOYAGE', opposite:'STAY' },
+    { word:'COURAGE', emoji:'🛡️', meaning:'Strength to act despite fear.', example:'It takes courage to speak first.', synonym:'VALOR', opposite:'COWARDICE' },
+    { word:'PATTERN', emoji:'🔷', meaning:'A repeated decorative or logical design.', example:'Tile floors often repeat a neat pattern.', synonym:'MOTIF', opposite:'CHAOS' },
+    { word:'HABITAT', emoji:'🌿', meaning:'The natural home of a plant or animal.', example:'Wetlands are a vital bird habitat.', synonym:'TERRAIN', opposite:'VOID' },
+    { word:'TRIBUTE', emoji:'🏅', meaning:'An act or gift showing respect.', example:'The concert was a tribute to teachers.', synonym:'SALUTE', opposite:'INSULT' },
+    { word:'MARVEL', emoji:'🌟', meaning:'To feel wonder or something wonderful.', example:'Kids marvel at the night sky.', synonym:'WONDER', opposite:'INDIFFERENCE' },
+    { word:'ORIGIN', emoji:'🌱', meaning:'The beginning or source of something.', example:'We traced the river to its origin.', synonym:'SOURCE', opposite:'END' }
   ];
 
   const CHAPTERS = [
-    { id: 1, name: 'Basic Vocabulary', range: [1, 50], icon: '🌱', color: '#22c55e', desc: 'Levels 1–50: Everyday starter words.' },
-    { id: 2, name: 'Everyday English', range: [51, 100], icon: '💬', color: '#06b6d4', desc: 'Levels 51–100: Practical daily words.' },
-    { id: 3, name: 'Synonyms', range: [101, 150], icon: '🔗', color: '#3b82f6', desc: 'Levels 101–150: Words with similar meanings.' },
-    { id: 4, name: 'Opposite Words', range: [151, 200], icon: '⚖️', color: '#ec4899', desc: 'Levels 151–200: Antonyms and contrasts.' },
-    { id: 5, name: 'Intermediate Words', range: [201, 250], icon: '📘', color: '#8b5cf6', desc: 'Levels 201–250: Building stronger fluency.' },
-    { id: 6, name: 'Advanced Vocabulary', range: [251, 300], icon: '🎓', color: '#f59e0b', desc: 'Levels 251–300: Richer expressive terms.' },
-    { id: 7, name: 'Mixed Puzzles', range: [301, 350], icon: '🧩', color: '#14b8a6', desc: 'Levels 301–350: Multi-mode challenges.' },
-    { id: 8, name: 'Master Challenges', range: [351, 365], icon: '🏆', color: '#eab308', desc: 'Levels 351–365: Grand finale mastery.' }
+    { id: 1, name: 'Basic Vocabulary', range: [1, 50], icon: '🌱', color: '#22c55e', desc: 'Everyday starter words & clear meanings.', bossLevel: 50, bonusCoins: 120 },
+    { id: 2, name: 'Everyday English', range: [51, 100], icon: '💬', color: '#38bdf8', desc: 'Practical daily expressions & context.', bossLevel: 100, bonusCoins: 150 },
+    { id: 3, name: 'Synonyms', range: [101, 150], icon: '🔗', color: '#6366f1', desc: 'Words with closely related meanings.', bossLevel: 150, bonusCoins: 180 },
+    { id: 4, name: 'Antonyms', range: [151, 200], icon: '⚖️', color: '#ec4899', desc: 'Opposites, contrasts & nuances.', bossLevel: 200, bonusCoins: 200 },
+    { id: 5, name: 'Intermediate Vocabulary', range: [201, 250], icon: '📘', color: '#8b5cf6', desc: 'Stronger fluency for school & reading.', bossLevel: 250, bonusCoins: 220 },
+    { id: 6, name: 'Advanced Vocabulary', range: [251, 300], icon: '🎓', color: '#f59e0b', desc: 'Expressive, precise & academic words.', bossLevel: 300, bonusCoins: 260 },
+    { id: 7, name: 'Mixed Puzzles', range: [301, 350], icon: '🧩', color: '#14b8a6', desc: 'Multi-mode challenges across all skills.', bossLevel: 350, bonusCoins: 300 },
+    { id: 8, name: 'Master Challenges', range: [351, 365], icon: '🏆', color: '#eab308', desc: 'Grand finale boss gauntlet.', bossLevel: 365, bonusCoins: 500 }
   ];
 
   const MODES = ['crossword', 'search', 'connect', 'scramble', 'picture', 'missing'];
@@ -64,34 +73,32 @@
   }
 
   function pickIntersectingPair(idx) {
-    // Guarantees the two crossword words actually share a letter at (0,0) OR intersect cleanly!
     const a = BANK[idx % BANK.length];
     let b = BANK[(idx + 1) % BANK.length];
     for (let offset = 1; offset < BANK.length; offset++) {
       const cand = BANK[(idx + offset) % BANK.length];
-      if (cand.word !== a.word && cand.word[0] === a.word[0]) {
-        b = cand;
-        break;
-      }
       if (cand.word !== a.word && cand.word.split('').some((ch) => a.word.includes(ch))) {
         b = cand;
+        if (cand.word[0] === a.word[0]) break;
       }
     }
     return [a, b];
   }
 
-
-  window.WQ_TILE_CLEAR_LEVELS = [
+  // Namespaced Tile-Clear Bonus Levels (never collide with Days 1-365)
+  const TILE_CLEAR_LEVELS = [
     {
+      id: 'tc_1',
       level: 1,
       title: 'Opposite of fast is:',
       clue: 'Opposite of fast is:',
       answer: 'SLOW',
-      hint: 'Starts with S • Opposite of fast',
+      hint: 'Starts with S • Opposite of SWIFT',
       tiles: ['U','N','G','L','O','N','O','Y','R','H','S','G','H','E','I','A','M','A','R','A','G','P','R','E','T','V','H','P','Y','H','S','Y','T','F','A','T','L','O','W'],
       cols: 6
     },
     {
+      id: 'tc_2',
       level: 2,
       title: 'Opposite of hot is:',
       clue: 'Opposite of hot is:',
@@ -101,15 +108,17 @@
       cols: 7
     },
     {
+      id: 'tc_3',
       level: 3,
-      title: 'Find words to clear the board:',
-      clue: 'Tap matching tiles to spell DUCK, HAND, and CAKE',
+      title: 'Clear the board: 3 words',
+      clue: 'Select tiles to spell DUCK, HAND, and CAKE',
       targets: ['DUCK', 'HAND', 'CAKE'],
-      hint: 'Look for 4-letter everyday words',
+      hint: 'Each word is 4 letters long',
       tiles: ['D','U','C','K','A','N','H','A','N','D','E','D','C','A','K','E','I','M','O','O','R','P','K','I','L','K','F','T','S','P'],
       cols: 6
     },
     {
+      id: 'tc_4',
       level: 4,
       title: 'Synonym of brave is:',
       clue: 'Synonym of brave is:',
@@ -119,6 +128,7 @@
       cols: 6
     },
     {
+      id: 'tc_5',
       level: 5,
       title: 'Opposite of ancient is:',
       clue: 'Opposite of ancient is:',
@@ -132,11 +142,14 @@
   window.WQ_BANK = BANK;
   window.WQ_CHAPTERS = CHAPTERS;
   window.WQ_MODES = MODES;
+  window.WQ_TILE_CLEAR_LEVELS = TILE_CLEAR_LEVELS;
 
   window.WQ_LEVELS = Array.from({ length: 365 }, (_, idx) => {
     const level = idx + 1;
     const chId = chapterFor(level);
+    const ch = CHAPTERS[chId - 1];
     const diff = level <= 100 ? 'Easy' : (level <= 250 ? 'Medium' : 'Hard');
+    const isBoss = level === ch.bossLevel;
     const [w1, w2] = pickIntersectingPair(idx);
     const words = [
       w1,
@@ -148,10 +161,45 @@
     return {
       level,
       chapter: chId,
-      title: 'Day ' + level + ' • ' + CHAPTERS[chId - 1].name,
+      title: (isBoss ? '👑 Boss • ' : 'Day ' + level + ' • ') + ch.name,
       difficulty: diff,
-      primaryMode: MODES[idx % MODES.length],
+      isBoss,
+      primaryMode: MODES[(idx + chId) % MODES.length],
       words
     };
   });
+
+  window.getDailyChallengeQuestions = function (dateKey) {
+    let seed = 0;
+    for (let i = 0; i < dateKey.length; i++) {
+      seed = (seed * 31 + dateKey.charCodeAt(i)) >>> 0;
+    }
+    const questions = [];
+    for (let i = 0; i < 5; i++) {
+      const entry = BANK[(seed + i * 7) % BANK.length];
+      const distractors = [];
+      for (let d = 1; distractors.length < 3; d++) {
+        const cand = BANK[(seed + i * 7 + d * 11) % BANK.length];
+        if (cand.word !== entry.word && !distractors.includes(cand.word)) {
+          distractors.push(cand.word);
+        }
+      }
+      const modeType = i % 2 === 0 ? 'meaning' : 'synonym';
+      const options = [entry.word, ...distractors].sort((a, b) => {
+        const ha = (a.charCodeAt(0) * 13 + seed + i) % 97;
+        const hb = (b.charCodeAt(0) * 13 + seed + i) % 97;
+        return ha - hb;
+      });
+      questions.push({
+        id: dateKey + '_q' + (i + 1),
+        prompt: modeType === 'meaning'
+          ? `Which word matches: "${entry.meaning}"`
+          : `Which word is a synonym for ${entry.synonym} (${entry.emoji})?`,
+        answer: entry.word,
+        options,
+        entry
+      });
+    }
+    return questions;
+  };
 })();
