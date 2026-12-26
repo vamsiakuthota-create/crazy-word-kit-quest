@@ -236,6 +236,7 @@
           <button id="arena-back" class="btn-ghost">← Levels</button>
           <div class="mode-switcher">
             ${window.WQ2_MODES.map((m) => `<button class="mode-pill ${m.id === activeMode ? 'active' : ''}" data-m="${m.id}">${m.code}</button>`).join('')}
+            <button class="mode-pill ${activeMode === 'escape' ? 'active' : ''}" data-m="escape">ME</button>
           </div>
         </div>
         <div id="arena-stage"></div>
@@ -260,6 +261,7 @@
     else if (activeMode === 'connect') runWordConnect(stage, levelObj, finishLevel);
     else if (activeMode === 'detective') runWordDetective(stage, levelObj, finishLevel);
     else if (activeMode === 'sentence') runSentenceMaster(stage, levelObj, finishLevel);
+    else if (activeMode === 'escape') runMysteryEscape(stage, levelObj, finishLevel);
     else runWordCategories(stage, levelObj, finishLevel);
   }
 
@@ -467,6 +469,8 @@
         seenBonus.add(built);
         bonusCount++;
         st().coins += 10;
+        window.saveAppState();
+        window.refreshDashboard();
         window.playSfx('ok');
         $('wc-msg').innerHTML = `<div class="feedback-banner feedback-ok">Bonus word ${esc(built)} (+10 coins, ${bonusCount}/3). Keep going to solve the main ${target.length}-letter word!</div>`;
         $('wc-clear').click();
@@ -551,6 +555,73 @@
     };
   }
 
+  function runMysteryEscape(stage, lvl, finishLevel) {
+    const rooms = [
+      {
+        name: 'Locked Study Door',
+        clue: `Inspect the brass lock: ${esc(lvl.words[0].meaning)} (${lvl.words[0].word.length} letters).`,
+        hint: `Starts with ${lvl.words[0].word[0]} and ends with ${lvl.words[0].word[lvl.words[0].word.length - 1]}.`,
+        answer: lvl.words[0].word.toUpperCase(),
+        keyName: 'Brass Key'
+      },
+      {
+        name: 'Cipher Vault',
+        clue: `Decode the second seal: ${esc(lvl.words[1].meaning)} (${lvl.words[1].word.length} letters).`,
+        hint: `Starts with ${lvl.words[1].word[0]} and has ${lvl.words[1].word.length} letters.`,
+        answer: lvl.words[1].word.toUpperCase(),
+        keyName: 'Master Seal'
+      }
+    ];
+    let step = 0;
+    const keys = [];
+
+    const renderRoom = () => {
+      const room = rooms[step];
+      stage.innerHTML = `
+        <h3>Mystery Escape • Room ${step + 1}/${rooms.length}</h3>
+        <div class="explain-card">
+          <strong>${esc(room.name)}:</strong> ${room.clue}
+          <div class="muted" style="margin-top:6px">Collected Keys: ${keys.length ? esc(keys.join(', ')) : 'None yet'}</div>
+        </div>
+        <div class="action-row" style="justify-content:flex-start">
+          <input id="me-input" type="text" placeholder="Type key word…" autocomplete="off" style="flex:1;min-width:180px;padding:10px 12px;border-radius:12px;border:1px solid #475569;background:#0b1224;color:#fff;text-transform:uppercase" />
+          <button id="me-hint" class="btn-ghost" type="button">Hint</button>
+          <button id="me-unlock" class="btn-gold" type="button">Unlock Door</button>
+        </div>
+        <div id="me-msg"></div>
+      `;
+      const inp = $('me-input');
+      inp.focus();
+      $('me-hint').onclick = () => {
+        window.playSfx('click');
+        $('me-msg').innerHTML = `<div class="feedback-banner feedback-warn">Clue: ${esc(room.hint)}</div>`;
+      };
+      const submit = () => {
+        const guess = String(inp.value || '').trim().toUpperCase().replace(/[^A-Z]/g, '');
+        if (!guess) return;
+        if (guess === room.answer) {
+          keys.push(room.keyName);
+          window.playSfx('ok');
+          step += 1;
+          if (step >= rooms.length) {
+            window.recordVocabOutcome(lvl.words[0].word, true);
+            finishLevel(lvl, 3, rooms.length);
+          } else {
+            renderRoom();
+            $('me-msg').innerHTML = `<div class="feedback-banner feedback-ok">Unlocked! Collected ${esc(room.keyName)}.</div>`;
+          }
+        } else {
+          window.playSfx('bad');
+          window.recordVocabOutcome(lvl.words[0].word, false);
+          $('me-msg').innerHTML = `<div class="feedback-banner feedback-warn">Lock held firm. Check the clue or tap Hint.</div>`;
+        }
+      };
+      $('me-unlock').onclick = submit;
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    };
+    renderRoom();
+  }
+
   function runWordCategories(stage, lvl, finishLevel) {
     const set = lvl.categorySet;
     const all = [...set.leftItems, ...set.rightItems].sort(() => Math.random() - 0.5);
@@ -622,6 +693,10 @@
     const pack = window.WQ2_PHOTO_DETECTIVE || [];
     let i = 0, score = 0;
     const renderCase = () => {
+      if (!pack.length) {
+        window.openModal('Photo Detective', '<p>No Photo Detective cases available right now.</p>');
+        return;
+      }
       const item = pack[i];
       if (!item) {
         const s = st();

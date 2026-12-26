@@ -187,7 +187,9 @@
     const ch = (window.WQ2_CHAPTERS || []).find((c) => st.unlockedLevel >= c.range[0] && st.unlockedLevel <= c.range[1]) || { id: 1, name: 'Vocabulary Valley' };
 
     if ($('profile-name')) $('profile-name').textContent = st.playerName || 'Player 1';
-    if ($('player-avatar')) $('player-avatar').textContent = (st.playerName || 'P1').slice(0, 2).toUpperCase();
+    if ($('player-avatar') && !avatarCache.dataUrl) {
+      $('player-avatar').textContent = (st.playerName || 'P1').slice(0, 2).toUpperCase();
+    }
     if ($('profile-badges')) $('profile-badges').textContent = `${done}/365 levels • ${totalStars} ★ • ${st.badges.length}/${BADGES.length} badges`;
     if ($('streak-chip')) $('streak-chip').textContent = `${st.streak || 1}-day streak`;
     if ($('dash-xp')) $('dash-xp').textContent = `${st.xp} XP`;
@@ -453,8 +455,9 @@
       (role === 'kitchen' ? 'frame-chef ' : role === 'wq' ? 'frame-explorer ' : 'frame-default ') +
       (av.style && av.style !== 'default' ? 'style-' + av.style : '');
     const initials = (st.playerName || 'P1').slice(0, 2).toUpperCase();
-    const imgHtml = av.dataUrl
-      ? `<img src="${av.dataUrl}" alt="Player avatar" />`
+    const safeUrl = /^data:image\/(jpeg|png|webp|gif);base64,/i.test(av.dataUrl || '') ? av.dataUrl : '';
+    const imgHtml = safeUrl
+      ? `<img src="${safeUrl}" alt="Player avatar" />`
       : `<div class="${el.id === 'avatar-stage-dash' ? 'avatar-ring' : 'avatar-ring-sm'}">${initials}</div>`;
     const badgeHtml = el.id === 'avatar-stage-dash' ? `<span class="avatar-badge">${role === 'kitchen' ? 'CHEF' : 'HUB'}</span>` : '';
     const hatHtml = hatGlyph ? `<span class="avatar-hat">${hatGlyph}</span>` : '';
@@ -523,6 +526,14 @@
     $('av-file-input').onchange = (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
+      if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || '')) {
+        window.openModal('Invalid File', '<p>Please choose a PNG, JPG, WEBP, or GIF image.</p>');
+        return;
+      }
+      if (file.size > 8 * 1024 * 1024) {
+        window.openModal('File Too Large', '<p>Please choose an image smaller than 8 MB.</p>');
+        return;
+      }
       const reader = new FileReader();
       reader.onload = () => {
         const img = new Image();
@@ -536,6 +547,9 @@
           ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
           draftUrl = canvas.toDataURL('image/jpeg', 0.84);
           syncPreview();
+        };
+        img.onerror = () => {
+          window.openModal('Image Error', '<p>Could not read that image. Try another photo.</p>');
         };
         img.src = reader.result;
       };
