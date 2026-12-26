@@ -247,15 +247,23 @@
     });
 
     const stage = $('arena-stage');
-    if (activeMode === 'crossword') runCrosswordQuest(stage, levelObj);
-    else if (activeMode === 'hunter') runWordHunter(stage, levelObj);
-    else if (activeMode === 'connect') runWordConnect(stage, levelObj);
-    else if (activeMode === 'detective') runWordDetective(stage, levelObj);
-    else if (activeMode === 'sentence') runSentenceMaster(stage, levelObj);
-    else runWordCategories(stage, levelObj);
+    let levelCompleted = false;
+    const finishLevel = (lvl, stars, correctCount) => {
+      if (levelCompleted) return;
+      levelCompleted = true;
+      stage.querySelectorAll('button, input').forEach((el) => { el.disabled = true; });
+      const rew = rewardLevel(lvl, stars, correctCount);
+      openVictoryModal(lvl, stars, correctCount, rew);
+    };
+    if (activeMode === 'crossword') runCrosswordQuest(stage, levelObj, finishLevel);
+    else if (activeMode === 'hunter') runWordHunter(stage, levelObj, finishLevel);
+    else if (activeMode === 'connect') runWordConnect(stage, levelObj, finishLevel);
+    else if (activeMode === 'detective') runWordDetective(stage, levelObj, finishLevel);
+    else if (activeMode === 'sentence') runSentenceMaster(stage, levelObj, finishLevel);
+    else runWordCategories(stage, levelObj, finishLevel);
   }
 
-  function runCrosswordQuest(stage, lvl) {
+  function runCrosswordQuest(stage, lvl, finishLevel) {
     const w1 = lvl.words[0].word.slice(0, 6);
     const w2 = lvl.words[1].word.slice(0, 6);
     let rInt = 0, cInt = 0, found = false;
@@ -323,8 +331,7 @@
       });
       window.recordVocabOutcome(lvl.words[0].word, ok);
       if (ok) {
-        const rew = rewardLevel(lvl, 3, Math.max(1, correct));
-        openVictoryModal(lvl, 3, correct, rew);
+        finishLevel(lvl, 3, Math.max(1, correct));
       } else {
         window.playSfx('bad');
         $('cw-msg').innerHTML = `<div class="feedback-banner feedback-warn">Some letters need adjustment.</div>`;
@@ -332,7 +339,7 @@
     };
   }
 
-  function runWordHunter(stage, lvl) {
+  function runWordHunter(stage, lvl, finishLevel) {
     const targets = [lvl.words[0].word.slice(0, 5), lvl.words[1].word.slice(0, 5)];
     const size = 8;
     const board = Array.from({ length: size }, () => Array.from({ length: size }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))));
@@ -362,8 +369,7 @@
         window.playSfx('ok');
         if (found.size === targets.length) {
           window.recordVocabOutcome(lvl.words[0].word, true);
-          const rew = rewardLevel(lvl, 3, targets.length);
-          openVictoryModal(lvl, 3, targets.length, rew);
+          finishLevel(lvl, 3, targets.length);
         }
       }
       clearSel();
@@ -410,7 +416,7 @@
     };
   }
 
-  function runWordConnect(stage, lvl) {
+  function runWordConnect(stage, lvl, finishLevel) {
     const target = lvl.words[0].word;
     const tiles = target.split('').sort(() => Math.random() - 0.5);
     const validBank = new Set(window.WQ2_BANK.map((b) => b.word));
@@ -419,7 +425,7 @@
 
     stage.innerHTML = `
       <h3>Word Connect</h3>
-      <p>Link letter tiles to spell <strong>${esc(target)}</strong> (bonus coins for extra valid words).</p>
+      <p>Clue: <strong>${esc(lvl.words[0].meaning)}</strong> (${target.length} letters). Link tiles to solve; find up to 3 bonus words for extra coins.</p>
       <div id="wc-slots" class="answer-slot"></div>
       <div id="wc-tiles" class="tile-tray"></div>
       <div class="action-row">
@@ -445,24 +451,23 @@
     $('wc-submit').onclick = () => {
       if (built === target) {
         window.recordVocabOutcome(target, true);
-        const rew = rewardLevel(lvl, 3, 1 + bonusCount);
-        openVictoryModal(lvl, 3, 1 + bonusCount, rew);
+        finishLevel(lvl, 3, 1 + bonusCount);
       } else if (validBank.has(built) && built.length >= 3 && !seenBonus.has(built) && bonusCount < 3) {
         seenBonus.add(built);
         bonusCount++;
         st().coins += 10;
         window.playSfx('ok');
-        $('wc-msg').innerHTML = `<div class="feedback-banner feedback-ok">Bonus word ${esc(built)} (+10 coins, ${bonusCount}/3). Now spell ${esc(target)}.</div>`;
+        $('wc-msg').innerHTML = `<div class="feedback-banner feedback-ok">Bonus word ${esc(built)} (+10 coins, ${bonusCount}/3). Keep going to solve the main ${target.length}-letter word!</div>`;
         $('wc-clear').click();
       } else {
         window.playSfx('bad');
-        $('wc-msg').innerHTML = `<div class="feedback-banner feedback-warn">Try spelling ${esc(target)}.</div>`;
+        $('wc-msg').innerHTML = `<div class="feedback-banner feedback-warn">Not a match yet. Re-read the clue (${target.length} letters, starts with ${esc(target[0])}).</div>`;
         $('wc-clear').click();
       }
     };
   }
 
-  function runWordDetective(stage, lvl) {
+  function runWordDetective(stage, lvl, finishLevel) {
     const entry = lvl.words[0];
     const opts = [entry.word];
     for (let i = 1; opts.length < 4; i++) {
@@ -484,8 +489,7 @@
         window.recordVocabOutcome(entry.word, ok);
         if (ok) {
           btn.classList.add('correct');
-          const rew = rewardLevel(lvl, 3, 1);
-          openVictoryModal(lvl, 3, 1, rew);
+          finishLevel(lvl, 3, 1);
         } else {
           btn.classList.add('wrong');
           window.playSfx('bad');
@@ -495,7 +499,7 @@
     });
   }
 
-  function runSentenceMaster(stage, lvl) {
+  function runSentenceMaster(stage, lvl, finishLevel) {
     const targetWords = lvl.sentence.words.slice();
     const pool = targetWords.slice().sort(() => Math.random() - 0.5);
     const chosen = [];
@@ -528,8 +532,7 @@
       const ok = chosen.join(' ') === targetWords.join(' ');
       window.recordVocabOutcome(lvl.words[0].word, ok);
       if (ok) {
-        const rew = rewardLevel(lvl, 3, targetWords.length);
-        openVictoryModal(lvl, 3, targetWords.length, rew);
+        finishLevel(lvl, 3, targetWords.length);
       } else {
         window.playSfx('bad');
         $('sm-msg').innerHTML = `<div class="feedback-banner feedback-warn">Word order does not match yet. Tap a placed tile to remove it.</div>`;
@@ -537,7 +540,7 @@
     };
   }
 
-  function runWordCategories(stage, lvl) {
+  function runWordCategories(stage, lvl, finishLevel) {
     const set = lvl.categorySet;
     const all = [...set.leftItems, ...set.rightItems].sort(() => Math.random() - 0.5);
     let selectedWord = null;
@@ -591,8 +594,7 @@
       const ok = leftOk && rightOk;
       window.recordVocabOutcome(lvl.words[0].word, ok);
       if (ok) {
-        const rew = rewardLevel(lvl, 3, all.length);
-        openVictoryModal(lvl, 3, all.length, rew);
+        finishLevel(lvl, 3, all.length);
       } else {
         window.playSfx('bad');
         $('cat-msg').innerHTML = `<div class="feedback-banner feedback-warn">Some words are in the wrong bucket. Resetting buckets.</div>`;
@@ -604,4 +606,48 @@
   window.addEventListener('load', () => {
     if (window.refreshDashboard) window.refreshDashboard();
   });
+
+  window.openPhotoDetectiveModal = function () {
+    const pack = window.WQ2_PHOTO_DETECTIVE || [];
+    let i = 0, score = 0;
+    const renderCase = () => {
+      const item = pack[i];
+      if (!item) {
+        const s = st();
+        s.xp += 30 + score * 10;
+        s.coins += 20 + score * 8;
+        window.saveAppState();
+        window.refreshDashboard();
+        window.openModal('Photo Detective Complete', `<p>Solved <strong>${score}/${pack.length}</strong> curated cases.</p>`);
+        return;
+      }
+      window.openModal(item.title, `
+        <svg viewBox="0 0 260 120" style="width:100%;height:120px;border-radius:12px;display:block;margin-bottom:10px">${item.svg}</svg>
+        <p>${esc(item.clue)}</p>
+        <div class="choice-grid">
+          ${item.options.map((o) => `<button class="choice-btn pd-opt" data-o="${esc(o)}">${esc(o)}</button>`).join('')}
+        </div>
+      `);
+      let picked = false;
+      document.querySelectorAll('.pd-opt').forEach((btn) => {
+        btn.onclick = () => {
+          if (picked) return;
+          picked = true;
+          document.querySelectorAll('.pd-opt').forEach((b) => { b.disabled = true; });
+          if (btn.dataset.o === item.answer) { score += 1; window.playSfx('ok'); }
+          else { window.playSfx('bad'); }
+          i += 1;
+          renderCase();
+        };
+      });
+    };
+    renderCase();
+  };
+
+  const prevRenderHome = window.renderWQ2Home;
+  window.renderWQ2Home = function () {
+    prevRenderHome();
+    if ($('btn-photo-detective')) $('btn-photo-detective').onclick = window.openPhotoDetectiveModal;
+  };
+
 })();

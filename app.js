@@ -375,4 +375,189 @@
     bindEvents();
     window.refreshDashboard();
   });
+
+  // IndexedDB local-first avatar storage (never bloats localStorage)
+  const AVATAR_DB = 'CK_WQ_AVATAR_DB';
+  const AVATAR_STORE = 'avatars';
+  const AVATAR_KEY = 'shared_avatar_v1';
+  let avatarCache = { dataUrl: '', style: 'default', hat: 'none', frame: 'default', updatedAt: '' };
+
+  function openAvatarDb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+      const req = indexedDB.open(AVATAR_DB, 1);
+      req.onupgradeneeded = () => {
+        if (!req.result.objectStoreNames.contains(AVATAR_STORE)) req.result.createObjectStore(AVATAR_STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function loadAvatarFromDb() {
+    try {
+      const db = await openAvatarDb();
+      return await new Promise((resolve) => {
+        const tx = db.transaction(AVATAR_STORE, 'readonly');
+        const req = tx.objectStore(AVATAR_STORE).get(AVATAR_KEY);
+        req.onsuccess = () => resolve(req.result || avatarCache);
+        req.onerror = () => resolve(avatarCache);
+      });
+    } catch (_) { return avatarCache; }
+  }
+
+  async function saveAvatarToDb(payload) {
+    avatarCache = Object.assign({}, avatarCache, payload, { updatedAt: new Date().toISOString() });
+    try {
+      const db = await openAvatarDb();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(AVATAR_STORE, 'readwrite');
+        tx.objectStore(AVATAR_STORE).put(avatarCache, AVATAR_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch (_) {}
+  }
+
+  async function deleteAvatarFromDb() {
+    avatarCache = { dataUrl: '', style: 'default', hat: 'none', frame: 'default', updatedAt: '' };
+    try {
+      const db = await openAvatarDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction(AVATAR_STORE, 'readwrite');
+        tx.objectStore(AVATAR_STORE).delete(AVATAR_KEY);
+        tx.oncomplete = resolve;
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
+  window.getSharedAvatar = function () { return avatarCache; };
+
+  function renderFrame(el, role) {
+    if (!el) return;
+    const av = avatarCache;
+    const st = window.APP_STATE || {};
+    const hatMap = { chef: '👨‍🍳', explorer: '🧭', crown: '👑', none: '' };
+    const hatGlyph = role === 'kitchen' ? '👨‍🍳' : (role === 'wq' ? '🧭' : hatMap[av.hat] || '');
+    el.className = 'avatar-frame ' + (el.id === 'avatar-stage-dash' ? '' : 'avatar-frame-sm ') +
+      (role === 'kitchen' ? 'frame-chef ' : role === 'wq' ? 'frame-explorer ' : 'frame-default ') +
+      (av.style && av.style !== 'default' ? 'style-' + av.style : '');
+    const initials = (st.playerName || 'P1').slice(0, 2).toUpperCase();
+    const imgHtml = av.dataUrl
+      ? `<img src="${av.dataUrl}" alt="Player avatar" />`
+      : `<div class="${el.id === 'avatar-stage-dash' ? 'avatar-ring' : 'avatar-ring-sm'}">${initials}</div>`;
+    const badgeHtml = el.id === 'avatar-stage-dash' ? `<span class="avatar-badge">${role === 'kitchen' ? 'CHEF' : 'HUB'}</span>` : '';
+    const hatHtml = hatGlyph ? `<span class="avatar-hat">${hatGlyph}</span>` : '';
+    el.innerHTML = hatHtml + imgHtml + badgeHtml;
+  }
+
+  window.refreshAvatars = function () {
+    renderFrame($('avatar-stage-dash'), 'hub');
+    renderFrame($('avatar-stage-wq'), 'wq');
+    renderFrame($('avatar-stage-kitchen'), 'kitchen');
+    if ($('avatar-style-chip')) {
+      const label = avatarCache.dataUrl ? `Photo • ${avatarCache.style}` : 'Default Avatar';
+      $('avatar-style-chip').textContent = label;
+    }
+    if ($('kitchen-avatar-chip')) {
+      $('kitchen-avatar-chip').textContent = avatarCache.dataUrl ? 'Chef Photo Active' : 'Chef Hat Ready';
+    }
+  };
+
+  window.openAvatarModal = function () {
+    const av = avatarCache;
+    window.openModal('My Game Avatar (Local-First)', `
+      <p class="muted">Optional photo stays on your device in IndexedDB. No external upload or face recognition.</p>
+      <div class="avatar-preview-stage">
+        <div id="av-preview-box" class="avatar-frame avatar-preview-card"></div>
+        <div style="flex:1;min-width:200px">
+          <label class="btn-ghost" style="display:inline-block;cursor:pointer;margin-bottom:8px">
+            Upload / Selfie Photo
+            <input id="av-file-input" type="file" accept="image/*" capture="user" style="display:none" />
+          </label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <select id="av-style" style="padding:8px;border-radius:10px;background:#0b1224;color:#fff;border:1px solid #475569">
+              <option value="default" ${av.style === 'default' ? 'selected' : ''}>Natural</option>
+              <option value="neon" ${av.style === 'neon' ? 'selected' : ''}>Neon Arcade</option>
+              <option value="vintage" ${av.style === 'vintage' ? 'selected' : ''}>Explorer Sepia</option>
+              <option value="comic" ${av.style === 'comic' ? 'selected' : ''}>Comic Ink</option>
+            </select>
+            <select id="av-hat" style="padding:8px;border-radius:10px;background:#0b1224;color:#fff;border:1px solid #475569">
+              <option value="none" ${av.hat === 'none' ? 'selected' : ''}>No Accessory</option>
+              <option value="chef" ${av.hat === 'chef' ? 'selected' : ''}>Chef Hat</option>
+              <option value="explorer" ${av.hat === 'explorer' ? 'selected' : ''}>Explorer Compass</option>
+              <option value="crown" ${av.hat === 'crown' ? 'selected' : ''}>Arena Crown</option>
+            </select>
+          </div>
+          <div class="action-row" style="justify-content:flex-start">
+            <button id="av-save" class="btn-gold" type="button">Save Avatar</button>
+            <button id="av-delete" class="btn-ghost" type="button">Delete Photo</button>
+          </div>
+        </div>
+      </div>
+    `);
+    let draftUrl = av.dataUrl || '';
+    const syncPreview = () => {
+      const box = $('av-preview-box');
+      if (!box) return;
+      const stVal = $('av-style').value;
+      const hatVal = $('av-hat').value;
+      const prev = avatarCache;
+      avatarCache = Object.assign({}, prev, { dataUrl: draftUrl, style: stVal, hat: hatVal });
+      renderFrame(box, 'hub');
+      avatarCache = prev;
+    };
+    syncPreview();
+    $('av-style').onchange = syncPreview;
+    $('av-hat').onchange = syncPreview;
+    $('av-file-input').onchange = (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 256; canvas.height = 256;
+          const ctx = canvas.getContext('2d');
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width - side) / 2;
+          const sy = (img.height - side) / 2;
+          ctx.drawImage(img, sx, sy, side, side, 0, 0, 256, 256);
+          draftUrl = canvas.toDataURL('image/jpeg', 0.84);
+          syncPreview();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+    $('av-save').onclick = async () => {
+      await saveAvatarToDb({ dataUrl: draftUrl, style: $('av-style').value, hat: $('av-hat').value });
+      window.refreshAvatars();
+      closeModal();
+    };
+    $('av-delete').onclick = async () => {
+      await deleteAvatarFromDb();
+      draftUrl = '';
+      window.refreshAvatars();
+      closeModal();
+    };
+  };
+
+  const origRefresh = window.refreshDashboard;
+  window.refreshDashboard = function () {
+    if (origRefresh) origRefresh();
+    window.refreshAvatars();
+  };
+
+  const prevDomReady = window.onload;
+  window.addEventListener('DOMContentLoaded', async () => {
+    if ($('btn-avatar')) $('btn-avatar').onclick = window.openAvatarModal;
+    if ($('btn-avatar-edit')) $('btn-avatar-edit').onclick = window.openAvatarModal;
+    avatarCache = await loadAvatarFromDb();
+    window.refreshAvatars();
+  });
+  void prevDomReady;
+
 })();

@@ -1,205 +1,115 @@
 (function () {
   'use strict';
 
-  const BANK = [
-    { word:'APPLE', emoji:'🍎', meaning:'A crisp, sweet fruit that grows on trees.', example:'She packed a red apple for lunch.', synonym:'POME', opposite:'CORE' },
-    { word:'BREAD', emoji:'🍞', meaning:'A baked food made from flour and water.', example:'Fresh bread smelled warm in the kitchen.', synonym:'LOAF', opposite:'CRUMB' },
-    { word:'WATER', emoji:'💧', meaning:'A clear liquid needed for all life.', example:'Drink clean water after playing.', synonym:'AQUA', opposite:'DROUGHT' },
-    { word:'CLOUD', emoji:'☁️', meaning:'A visible mass of tiny water drops in the sky.', example:'A white cloud drifted over the hill.', synonym:'MIST', opposite:'CLEAR' },
-    { word:'SMILE', emoji:'😊', meaning:'A happy curved expression on your face.', example:'Her bright smile cheered up the room.', synonym:'GRIN', opposite:'FROWN' },
-    { word:'HOUSE', emoji:'🏠', meaning:'A building where people live.', example:'Our house has a small mango tree.', synonym:'HOME', opposite:'OUTDOORS' },
-    { word:'PLANT', emoji:'🌱', meaning:'A living thing that grows in soil.', example:'Water the young plant every morning.', synonym:'SPROUT', opposite:'WITHER' },
-    { word:'LIGHT', emoji:'💡', meaning:'Brightness that lets us see things.', example:'Open the curtain to let in light.', synonym:'GLOW', opposite:'DARK' },
-    { word:'RIVER', emoji:'🏞️', meaning:'A large natural stream of flowing water.', example:'Boats crossed the calm river.', synonym:'STREAM', opposite:'DESERT' },
-    { word:'MUSIC', emoji:'🎵', meaning:'Pleasant sounds arranged in rhythm.', example:'Soft music filled the evening.', synonym:'MELODY', opposite:'SILENCE' },
-    { word:'BRAVE', emoji:'🦁', meaning:'Ready to face fear or difficulty.', example:'The brave cub crossed the stream.', synonym:'BOLD', opposite:'TIMID' },
-    { word:'CALM', emoji:'🧘', meaning:'Peaceful, quiet, and not worried.', example:'Take a deep breath and stay calm.', synonym:'SERENE', opposite:'ANXIOUS' },
-    { word:'SWIFT', emoji:'🐆', meaning:'Moving very fast with ease.', example:'A swift falcon dove from the cliff.', synonym:'RAPID', opposite:'SLOW' },
-    { word:'BRIGHT', emoji:'✨', meaning:'Full of light, vivid, or clever.', example:'The bright lamp lit the study desk.', synonym:'RADIANT', opposite:'DULL' },
-    { word:'HONEST', emoji:'🤝', meaning:'Truthful, fair, and trustworthy.', example:'An honest answer builds friendship.', synonym:'CANDID', opposite:'FALSE' },
-    { word:'GIANT', emoji:'🦕', meaning:'Extremely large in size or power.', example:'The redwood is a giant tree.', synonym:'MASSIVE', opposite:'TINY' },
-    { word:'EAGLE', emoji:'🦅', meaning:'A large bird of prey with sharp eyesight.', example:'An eagle soared above the canyon.', synonym:'RAPTOR', opposite:'MOLE' },
-    { word:'MANGO', emoji:'🥭', meaning:'A juicy tropical stone fruit.', example:'Summer tastes sweeter with ripe mango.', synonym:'FRUIT', opposite:'BITTER' },
-    { word:'OCEAN', emoji:'🌊', meaning:'A huge body of salt water.', example:'Dolphins leaped across the ocean waves.', synonym:'SEA', opposite:'LAND' },
-    { word:'SOLAR', emoji:'☀️', meaning:'Relating to or powered by the sun.', example:'Solar panels charge the village lights.', synonym:'SUNLIT', opposite:'LUNAR' },
-    { word:'HEART', emoji:'❤️', meaning:'The organ that pumps blood.', example:'Exercise keeps a healthy heart strong.', synonym:'CORE', opposite:'SHELL' },
-    { word:'PRISM', emoji:'🔺', meaning:'A shape that splits light into colours.', example:'The prism cast a rainbow on the wall.', synonym:'CRYSTAL', opposite:'BLOCK' },
-    { word:'ORBIT', emoji:'🪐', meaning:'The curved path of a planet around a star.', example:'Earth completes one orbit every year.', synonym:'PATH', opposite:'DRIFT' },
-    { word:'CRAFT', emoji:'🛠️', meaning:'To make something skillfully by hand.', example:'They craft wooden toys in winter.', synonym:'FORGE', opposite:'RUIN' },
-    { word:'BRIDGE', emoji:'🌉', meaning:'A structure built to cross water or valleys.', example:'We walked across the bridge at sunset.', synonym:'SPAN', opposite:'GAP' },
-    { word:'GARDEN', emoji:'🌻', meaning:'A plot where flowers or vegetables grow.', example:'Bees buzzed around the sunny garden.', synonym:'YARD', opposite:'WASTE' },
-    { word:'LUCID', emoji:'💎', meaning:'Clear and easy to understand.', example:'Her lucid notes helped the whole class.', synonym:'CLEAR', opposite:'VAGUE' },
-    { word:'FRUGAL', emoji:'🐷', meaning:'Careful and wise about spending money.', example:'A frugal habit helps you save early.', synonym:'THRIFTY', opposite:'WASTEFUL' },
-    { word:'VIVID', emoji:'🎨', meaning:'Producing strong, clear images in the mind.', example:'She painted a vivid sunset.', synonym:'BRIGHT', opposite:'FAINT' },
-    { word:'SCARCE', emoji:'🏜️', meaning:'In short supply; hard to find.', example:'Fresh water was scarce in the desert.', synonym:'RARE', opposite:'ABUNDANT' },
-    { word:'AGILE', emoji:'🤸', meaning:'Able to move quickly and easily.', example:'The agile cat jumped onto the wall.', synonym:'NIMBLE', opposite:'CLUMSY' },
-    { word:'CANDID', emoji:'💬', meaning:'Truthful and straightforward.', example:'She gave a candid reply to the question.', synonym:'FRANK', opposite:'EVASIVE' },
-    { word:'POLITE', emoji:'🙏', meaning:'Showing good manners and respect.', example:'It is polite to say thank you.', synonym:'COURTEOUS', opposite:'RUDE' },
-    { word:'GENTLE', emoji:'🕊️', meaning:'Mild, kind, and careful.', example:'Use a gentle touch with the kitten.', synonym:'SOFT', opposite:'ROUGH' },
-    { word:'STURDY', emoji:'🛡️', meaning:'Strongly and solidly built.', example:'We need a sturdy table for books.', synonym:'SOLID', opposite:'FRAGILE' },
-    { word:'NOBLE', emoji:'👑', meaning:'Having fine personal qualities.', example:'Helping others is a noble act.', synonym:'WORTHY', opposite:'MEAN' },
-    { word:'WISDOM', emoji:'🦉', meaning:'Deep understanding and good judgement.', example:'Elders share wisdom through stories.', synonym:'INSIGHT', opposite:'FOLLY' },
-    { word:'THRIVE', emoji:'🌳', meaning:'To grow or develop very well.', example:'Flowers thrive in rich soil.', synonym:'PROSPER', opposite:'FAIL' },
-    { word:'RESCUE', emoji:'🚒', meaning:'To save someone from danger.', example:'Firefighters rescue trapped animals.', synonym:'SAVE', opposite:'ABANDON' },
-    { word:'EXPLORE', emoji:'🧭', meaning:'To travel through an area to learn about it.', example:'We explore the forest trail.', synonym:'DISCOVER', opposite:'IGNORE' },
-    { word:'HARMONY', emoji:'🎼', meaning:'Agreement, peace, and pleasing balance.', example:'The choir sang in close harmony.', synonym:'UNITY', opposite:'DISCORD' },
-    { word:'JOURNEY', emoji:'🧳', meaning:'Traveling from one place to another.', example:'Our family journey to the coast was joyful.', synonym:'VOYAGE', opposite:'STAY' },
-    { word:'COURAGE', emoji:'🛡️', meaning:'Strength to act despite fear.', example:'It takes courage to speak first.', synonym:'VALOR', opposite:'COWARDICE' },
-    { word:'PATTERN', emoji:'🔷', meaning:'A repeated decorative or logical design.', example:'Tile floors often repeat a neat pattern.', synonym:'MOTIF', opposite:'CHAOS' },
-    { word:'HABITAT', emoji:'🌿', meaning:'The natural home of a plant or animal.', example:'Wetlands are a vital bird habitat.', synonym:'TERRAIN', opposite:'VOID' },
-    { word:'TRIBUTE', emoji:'🏅', meaning:'An act or gift showing respect.', example:'The concert was a tribute to teachers.', synonym:'SALUTE', opposite:'INSULT' },
-    { word:'MARVEL', emoji:'🌟', meaning:'To feel wonder or something wonderful.', example:'Kids marvel at the night sky.', synonym:'WONDER', opposite:'INDIFFERENCE' },
-    { word:'ORIGIN', emoji:'🌱', meaning:'The beginning or source of something.', example:'We traced the river to its origin.', synonym:'SOURCE', opposite:'END' }
-  ];
-
   const CHAPTERS = [
-    { id: 1, name: 'Basic Vocabulary', range: [1, 50], icon: '🌱', color: '#22c55e', desc: 'Everyday starter words & clear meanings.', bossLevel: 50, bonusCoins: 120 },
-    { id: 2, name: 'Everyday English', range: [51, 100], icon: '💬', color: '#38bdf8', desc: 'Practical daily expressions & context.', bossLevel: 100, bonusCoins: 150 },
-    { id: 3, name: 'Synonyms', range: [101, 150], icon: '🔗', color: '#6366f1', desc: 'Words with closely related meanings.', bossLevel: 150, bonusCoins: 180 },
-    { id: 4, name: 'Antonyms', range: [151, 200], icon: '⚖️', color: '#ec4899', desc: 'Opposites, contrasts & nuances.', bossLevel: 200, bonusCoins: 200 },
-    { id: 5, name: 'Intermediate Vocabulary', range: [201, 250], icon: '📘', color: '#8b5cf6', desc: 'Stronger fluency for school & reading.', bossLevel: 250, bonusCoins: 220 },
-    { id: 6, name: 'Advanced Vocabulary', range: [251, 300], icon: '🎓', color: '#f59e0b', desc: 'Expressive, precise & academic words.', bossLevel: 300, bonusCoins: 260 },
-    { id: 7, name: 'Mixed Puzzles', range: [301, 350], icon: '🧩', color: '#14b8a6', desc: 'Multi-mode challenges across all skills.', bossLevel: 350, bonusCoins: 300 },
-    { id: 8, name: 'Master Challenges', range: [351, 365], icon: '🏆', color: '#eab308', desc: 'Grand finale boss gauntlet.', bossLevel: 365, bonusCoins: 500 }
+    { id: 1, name: 'Vocabulary Valley', range: [1, 50], color: '#22d3ee', bonusCoins: 120, desc: 'Foundational words, meanings & everyday clarity.' },
+    { id: 2, name: 'Everyday English', range: [51, 100], color: '#38bdf8', bonusCoins: 150, desc: 'Practical expressions for home, school & travel.' },
+    { id: 3, name: 'Synonym City', range: [101, 150], color: '#818cf8', bonusCoins: 180, desc: 'Related meanings & richer word choices.' },
+    { id: 4, name: 'Opposite Kingdom', range: [151, 200], color: '#c084fc', bonusCoins: 200, desc: 'Antonyms, contrasts & balanced pairs.' },
+    { id: 5, name: 'Sentence Street', range: [201, 250], color: '#f472b6', bonusCoins: 230, desc: 'Natural phrasing, grammar & word order.' },
+    { id: 6, name: 'Word Explorer', range: [251, 300], color: '#fb923c', bonusCoins: 260, desc: 'Context clues, idioms & sharper vocabulary.' },
+    { id: 7, name: 'Puzzle Universe', range: [301, 350], color: '#34d399', bonusCoins: 300, desc: 'Multi-layered riddles & category mastery.' },
+    { id: 8, name: 'Master Arena', range: [351, 365], color: '#facc15', bonusCoins: 500, desc: 'Grand finale trials across all six modes.' }
   ];
 
-  const MODES = ['crossword', 'search', 'connect', 'scramble', 'picture', 'missing'];
-
-  function chapterFor(level) {
-    for (const ch of CHAPTERS) {
-      if (level >= ch.range[0] && level <= ch.range[1]) return ch.id;
-    }
-    return 8;
-  }
-
-  function pickIntersectingPair(idx) {
-    const a = BANK[idx % BANK.length];
-    let b = BANK[(idx + 1) % BANK.length];
-    for (let offset = 1; offset < BANK.length; offset++) {
-      const cand = BANK[(idx + offset) % BANK.length];
-      if (cand.word !== a.word && cand.word.split('').some((ch) => a.word.includes(ch))) {
-        b = cand;
-        if (cand.word[0] === a.word[0]) break;
-      }
-    }
-    return [a, b];
-  }
-
-  // Namespaced Tile-Clear Bonus Levels (never collide with Days 1-365)
-  const TILE_CLEAR_LEVELS = [
-    {
-      id: 'tc_1',
-      level: 1,
-      title: 'Opposite of fast is:',
-      clue: 'Opposite of fast is:',
-      answer: 'SLOW',
-      hint: 'Starts with S • Opposite of SWIFT',
-      tiles: ['U','N','G','L','O','N','O','Y','R','H','S','G','H','E','I','A','M','A','R','A','G','P','R','E','T','V','H','P','Y','H','S','Y','T','F','A','T','L','O','W'],
-      cols: 6
-    },
-    {
-      id: 'tc_2',
-      level: 2,
-      title: 'Opposite of hot is:',
-      clue: 'Opposite of hot is:',
-      answer: 'COLD',
-      hint: 'Starts with C • Chilly temperature',
-      tiles: ['C','O','L','D','S','U','N','W','A','R','M','I','C','E','F','R','O','S','T','H','E','A','T','B','L','U','E','S','N','O','W','W','I','N','D'],
-      cols: 7
-    },
-    {
-      id: 'tc_3',
-      level: 3,
-      title: 'Clear the board: 3 words',
-      clue: 'Select tiles to spell DUCK, HAND, and CAKE',
-      targets: ['DUCK', 'HAND', 'CAKE'],
-      hint: 'Each word is 4 letters long',
-      tiles: ['D','U','C','K','A','N','H','A','N','D','E','D','C','A','K','E','I','M','O','O','R','P','K','I','L','K','F','T','S','P'],
-      cols: 6
-    },
-    {
-      id: 'tc_4',
-      level: 4,
-      title: 'Synonym of brave is:',
-      clue: 'Synonym of brave is:',
-      answer: 'BOLD',
-      hint: 'Starts with B • Fearless',
-      tiles: ['B','O','L','D','F','E','A','R','S','H','Y','C','A','L','M','T','I','M','I','D','H','E','R','O','S','W','I','F','T'],
-      cols: 6
-    },
-    {
-      id: 'tc_5',
-      level: 5,
-      title: 'Opposite of ancient is:',
-      clue: 'Opposite of ancient is:',
-      answer: 'MODERN',
-      hint: 'Starts with M • Up to date',
-      tiles: ['M','O','D','E','R','N','O','L','D','P','A','S','T','N','E','W','E','R','A','T','I','M','E','R','E','T','R','O'],
-      cols: 7
-    }
+  const MODES = [
+    { id: 'crossword', code: 'CW', name: 'Crossword Quest', desc: 'Intersecting grids with Across & Down clues.' },
+    { id: 'hunter', code: 'WH', name: 'Word Hunter', desc: 'Horizontal, vertical & diagonal word search.' },
+    { id: 'connect', code: 'WC', name: 'Word Connect', desc: 'Link letter tiles into target & bonus words.' },
+    { id: 'detective', code: 'WD', name: 'Word Detective', desc: 'Solve contextual vocabulary mysteries.' },
+    { id: 'sentence', code: 'SM', name: 'Sentence Master', desc: 'Build & repair clear English sentences.' },
+    { id: 'categories', code: 'CAT', name: 'Word Categories', desc: 'Group synonyms, antonyms & odd-ones-out.' }
   ];
 
-  window.WQ_BANK = BANK;
-  window.WQ_CHAPTERS = CHAPTERS;
-  window.WQ_MODES = MODES;
-  window.WQ_TILE_CLEAR_LEVELS = TILE_CLEAR_LEVELS;
+  const BANK = [
+    { word: 'BRIGHT', meaning: 'Full of light or quick to understand', synonym: 'RADIANT', antonym: 'DIM', riddle: 'I help a room glow at noon and describe a clever mind.' },
+    { word: 'CALM', meaning: 'Peaceful and free from agitation', synonym: 'SERENE', antonym: 'STORMY', riddle: 'I describe a quiet lake at dawn when no wind blows.' },
+    { word: 'BRAVE', meaning: 'Ready to face danger or difficulty', synonym: 'BOLD', antonym: 'TIMID', riddle: 'I appear when someone steps forward despite fear.' },
+    { word: 'SWIFT', meaning: 'Moving with high speed', synonym: 'RAPID', antonym: 'SLOW', riddle: 'A falcon in a dive is a living example of me.' },
+    { word: 'HONEST', meaning: 'Truthful and sincere', synonym: 'CANDID', antonym: 'DECEITFUL', riddle: 'I keep trust intact even when the truth is hard.' },
+    { word: 'ANCIENT', meaning: 'Belonging to the very distant past', synonym: 'OLDEN', antonym: 'MODERN', riddle: 'Stone temples and old scrolls carry my mark.' },
+    { word: 'FRAGILE', meaning: 'Easily broken or damaged', synonym: 'DELICATE', antonym: 'STURDY', riddle: 'Glass ornaments wear my warning label.' },
+    { word: 'CURIOUS', meaning: 'Eager to learn or investigate', synonym: 'INQUISITIVE', antonym: 'INDIFFERENT', riddle: 'I push explorers to ask why before moving on.' },
+    { word: 'HARMONY', meaning: 'Agreement and pleasing balance', synonym: 'CONCORD', antonym: 'DISCORD', riddle: 'Instruments sound best when they share me.' },
+    { word: 'VIGOR', meaning: 'Active strength and energy', synonym: 'ENERGY', antonym: 'LETHARGY', riddle: 'A fresh morning walk restores my spark.' },
+    { word: 'LUCID', meaning: 'Clear and easy to understand', synonym: 'CLEAR', antonym: 'OBSCURE', riddle: 'A well-written guide leaves zero fog in your head.' },
+    { word: 'PRUDENT', meaning: 'Acting with care and foresight', synonym: 'CAUTIOUS', antonym: 'RECKLESS', riddle: 'I save a backup before running a risky update.' }
+  ];
 
-  window.WQ_LEVELS = Array.from({ length: 365 }, (_, idx) => {
-    const level = idx + 1;
-    const chId = chapterFor(level);
-    const ch = CHAPTERS[chId - 1];
-    const diff = level <= 100 ? 'Easy' : (level <= 250 ? 'Medium' : 'Hard');
-    const isBoss = level === ch.bossLevel;
-    const [w1, w2] = pickIntersectingPair(idx);
-    const words = [
-      w1,
-      w2,
-      BANK[(idx + 5) % BANK.length],
-      BANK[(idx + 11) % BANK.length],
-      BANK[(idx + 17) % BANK.length]
-    ];
-    return {
-      level,
-      chapter: chId,
-      title: (isBoss ? '👑 Boss • ' : 'Day ' + level + ' • ') + ch.name,
-      difficulty: diff,
-      isBoss,
-      primaryMode: MODES[(idx + chId) % MODES.length],
-      words
-    };
-  });
+  const CATEGORY_SETS = [
+    { left: 'Warm & Bright', right: 'Cool & Quiet', leftItems: ['SUN', 'EMBER', 'TORCH'], rightItems: ['FROST', 'GLACIER', 'BREEZE'] },
+    { left: 'Action Verbs', right: 'Descriptive Adjectives', leftItems: ['SPRINT', 'CRAFT', 'GUIDE'], rightItems: ['CRISP', 'NOBLE', 'STILL'] },
+    { left: 'Time Words', right: 'Place Words', leftItems: ['DAWN', 'EPOCH', 'MORROW'], rightItems: ['VALLEY', 'HARBOR', 'SUMMIT'] }
+  ];
 
-  window.getDailyChallengeQuestions = function (dateKey) {
+  const SENTENCES = [
+    { clue: 'Morning routine', words: ['Fresh', 'coffee', 'wakes', 'the', 'kitchen'] },
+    { clue: 'Teamwork', words: ['Clear', 'notes', 'speed', 'every', 'sprint'] },
+    { clue: 'Travel', words: ['Trains', 'cross', 'quiet', 'valleys', 'at', 'dawn'] },
+    { clue: 'Study', words: ['Short', 'drills', 'build', 'lasting', 'memory'] }
+  ];
+
+  const PHOTO_DETECTIVE_PACK = [
+    { id: 'pd-1', title: 'Case 01 • Kitchen Cloche', clue: 'Used in dining rooms to keep a hot dish warm before serving.', answer: 'CLOCHE', options: ['CLOCHE', 'SKILLET', 'LADLE', 'WHISK'], svg: '<rect width="260" height="120" fill="#1e293b"/><path d="M55 92h150c0-36-30-56-75-56s-75 20-75 56z" fill="#f59e0b"/><circle cx="130" cy="30" r="7" fill="#fef08a"/>' },
+    { id: 'pd-2', title: 'Case 02 • Compass Rose', clue: 'An instrument that points toward magnetic north for navigation.', answer: 'COMPASS', options: ['COMPASS', 'ANCHOR', 'LANTERN', 'SEXTANT'], svg: '<rect width="260" height="120" fill="#0f172a"/><circle cx="130" cy="60" r="40" fill="#1e1b4b" stroke="#22d3ee" stroke-width="3"/><polygon points="130,28 138,60 130,92 122,60" fill="#facc15"/>' },
+    { id: 'pd-3', title: 'Case 03 • Hourglass', clue: 'Measures passing time using fine sand flowing between bulbs.', answer: 'HOURGLASS', options: ['HOURGLASS', 'PENDULUM', 'SUNDIAL', 'CHRONICLE'], svg: '<rect width="260" height="120" fill="#172554"/><polygon points="90,24 170,24 130,60" fill="#fde68a"/><polygon points="90,96 170,96 130,60" fill="#22d3ee"/>' },
+    { id: 'pd-4', title: 'Case 04 • Open Folio', clue: 'A bound volume of collected notes, maps, or stories.', answer: 'FOLIO', options: ['FOLIO', 'SCROLL', 'TABLET', 'LEDGER'], svg: '<rect width="260" height="120" fill="#1e1b4b"/><rect x="65" y="25" width="62" height="70" rx="6" fill="#e2e8f0"/><rect x="133" y="25" width="62" height="70" rx="6" fill="#cbd5e1"/>' }
+  ];
+
+  function chapterForLevel(lvl) {
+    return CHAPTERS.find((c) => lvl >= c.range[0] && lvl <= c.range[1]) || CHAPTERS[CHAPTERS.length - 1];
+  }
+
+  function difficultyForLevel(lvl) {
+    if (lvl <= 100) return 'very-easy';
+    if (lvl <= 200) return 'easy';
+    if (lvl <= 300) return 'easy-moderate';
+    return 'moderate';
+  }
+
+  const LEVELS = [];
+  for (let i = 1; i <= 365; i++) {
+    const ch = chapterForLevel(i);
+    const modeObj = MODES[(i - 1) % MODES.length];
+    const w0 = BANK[(i - 1) % BANK.length];
+    const w1 = BANK[(i + 2) % BANK.length];
+    const sent = SENTENCES[(i - 1) % SENTENCES.length];
+    const cat = CATEGORY_SETS[(i - 1) % CATEGORY_SETS.length];
+    LEVELS.push({
+      level: i,
+      chapter: ch.id,
+      chapterName: ch.name,
+      difficulty: difficultyForLevel(i),
+      mode: modeObj.id,
+      isBoss: i === ch.range[1],
+      words: [w0, w1],
+      sentence: sent,
+      categorySet: cat,
+      explanation: `${w0.word} (${w0.meaning}) — synonym: ${w0.synonym}, opposite: ${w0.antonym}.`
+    });
+  }
+
+  window.WQ2_CHAPTERS = CHAPTERS;
+  window.WQ2_MODES = MODES;
+  window.WQ2_BANK = BANK;
+  window.WQ2_LEVELS = LEVELS;
+  window.WQ2_PHOTO_DETECTIVE = PHOTO_DETECTIVE_PACK;
+
+  window.getWQ2DailyQuestions = function (dateStr) {
     let seed = 0;
-    for (let i = 0; i < dateKey.length; i++) {
-      seed = (seed * 31 + dateKey.charCodeAt(i)) >>> 0;
-    }
-    const questions = [];
-    for (let i = 0; i < 5; i++) {
-      const entry = BANK[(seed + i * 7) % BANK.length];
-      const distractors = [];
-      for (let d = 1; distractors.length < 3; d++) {
-        const cand = BANK[(seed + i * 7 + d * 11) % BANK.length];
-        if (cand.word !== entry.word && !distractors.includes(cand.word)) {
-          distractors.push(cand.word);
-        }
-      }
-      const modeType = i % 2 === 0 ? 'meaning' : 'synonym';
-      const options = [entry.word, ...distractors].sort((a, b) => {
-        const ha = (a.charCodeAt(0) * 13 + seed + i) % 97;
-        const hb = (b.charCodeAt(0) * 13 + seed + i) % 97;
-        return ha - hb;
-      });
-      questions.push({
-        id: dateKey + '_q' + (i + 1),
-        prompt: modeType === 'meaning'
-          ? `Which word matches: "${entry.meaning}"`
-          : `Which word is a synonym for ${entry.synonym} (${entry.emoji})?`,
+    for (let i = 0; i < dateStr.length; i++) seed = (seed * 31 + dateStr.charCodeAt(i)) % 100000;
+    const out = [];
+    for (let q = 0; q < 5; q++) {
+      const entry = BANK[(seed + q * 3) % BANK.length];
+      const distractors = [1, 2, 3].map((k) => BANK[(seed + q * 3 + k * 4) % BANK.length].word);
+      const options = [entry.word, ...distractors].sort();
+      out.push({
+        prompt: `Mystery Clue: ${entry.riddle}`,
         answer: entry.word,
         options,
         entry
       });
     }
-    return questions;
+    return out;
   };
 })();

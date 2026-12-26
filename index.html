@@ -3,105 +3,194 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Crazy Word Kit Quest — V10 Premium</title>
-  <link rel="stylesheet" href="styles.css?v=10p1" />
+  <title>Crazy Word Kit Quest — Word Quest 2.0</title>
+  <link rel="stylesheet" href="styles.css?v=20261226b" />
 </head>
 <body>
-  <script>
-    window.addEventListener('error', function (e) {
-      var box = document.getElementById('debug-err-box');
-      if (!box) {
-        box = document.createElement('div');
-        box.id = 'debug-err-box';
-        box.style.cssText = 'position:fixed;bottom:0;left:0;right:0;z-index:9999;background:#7f1d1d;color:#fff;padding:10px 14px;font-size:12px;font-family:monospace;';
-        document.body.appendChild(box);
-      }
-      box.textContent = 'JS Error: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')';
-    });
-  </script>
-
   <div id="view-dashboard" class="view active">
     <header class="topbar">
-      <div class="brand"><span class="logo">🎮</span><h1>Crazy Word Kit Quest</h1></div>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36">
+            <defs>
+              <linearGradient id="bmGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="55%" stop-color="#8b5cf6"/>
+                <stop offset="100%" stop-color="#facc15"/>
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="#101a35" stroke="url(#bmGrad)" stroke-width="2.4"/>
+            <path d="M12 14h16M12 20h11M12 26h16" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="29" cy="26" r="3.5" fill="#facc15"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Crazy Word Kit Quest</h1>
+          <span class="brand-sub">Word Quest 2.0 • Dual-Game Arcade</span>
+        </div>
+      </div>
       <div class="stats-bar">
-        <span id="dash-xp" class="pill">⭐ 0 XP</span>
-        <span id="dash-coins" class="pill">🪙 100</span>
-        <button id="btn-profile" class="icon-btn" aria-label="Profile">👤</button>
-        <button id="btn-settings" class="icon-btn" aria-label="Settings">⚙️</button>
-        <button id="btn-help" class="icon-btn" aria-label="Help">?</button>
+        <span id="dash-xp" class="pill pill-cyan">0 XP</span>
+        <span id="dash-coins" class="pill pill-gold">100</span>
+        <span id="dash-level" class="pill pill-purple">Lv. 1</span>
+        <button id="btn-daily-reward" class="btn-gold" type="button">Daily Reward</button>
+        <button id="btn-daily-challenge" class="btn-ghost" type="button">Daily 5-Q</button>
+        <button id="btn-avatar" class="btn-ghost" type="button">My Avatar</button>
+        <button id="btn-achievements" class="icon-btn" type="button" title="Achievements" aria-label="Achievements">🏆</button>
+        <button id="btn-settings" class="icon-btn" type="button" title="Settings" aria-label="Settings">⚙️</button>
+        <button id="btn-help" class="icon-btn" type="button" title="How to Play" aria-label="How to Play">?</button>
       </div>
     </header>
+
     <main class="dash-main">
-      <section class="hero">
-        <h2>Premium Dual-Game Arcade &amp; Vocabulary Studio</h2>
-        <p>Play <strong>Crazy Kitchen</strong> or master <strong>365 English levels</strong> across 6 puzzle modes, Daily Challenges, and Bonus Tile-Clear boards.</p>
-      </section>
-      <section class="profile-card">
+      <section class="hero-panel">
         <div>
-          <strong id="profile-name">Player 1</strong>
-          <p id="profile-badges" class="muted">0/365 levels • 0 ★ • 0/8 badges</p>
+          <span class="eyebrow">Adventure Hub</span>
+          <h2>Two Games. One Shared Progress &amp; Avatar.</h2>
+          <p>Play Word Quest 2.0 across 365 levels and 6 puzzle modes—including Photo Detective—or jump straight into Crazy Kitchen.</p>
+          <div class="xp-meta">
+            <span id="xp-rank-label">Rank: Word Apprentice</span>
+            <span id="xp-next-label">0 / 250 XP</span>
+          </div>
+          <div class="progress-track">
+            <div id="dash-xp-bar" class="progress-fill xp-fill" style="width:0%"></div>
+          </div>
         </div>
-        <div class="profile-actions">
-          <span id="streak-chip" class="chip">🔥 1-day streak</span>
-          <button id="btn-daily-challenge" class="btn-sec">📅 Daily 5-Q</button>
-          <button id="btn-daily-reward" class="btn-sec">🎁 Daily Reward</button>
-          <button id="btn-achievements" class="btn-sec">🏆 Badges</button>
+
+        <div class="profile-box">
+          <div class="profile-row">
+            <div id="avatar-stage-dash" class="avatar-frame frame-default" aria-hidden="true">
+              <div id="player-avatar" class="avatar-ring">P1</div>
+              <span class="avatar-badge">HUB</span>
+            </div>
+            <div class="profile-meta">
+              <strong id="profile-name">Player 1</strong>
+              <span id="profile-badges" class="muted">0/365 levels • 0 ★ • 0/8 badges</span>
+              <div class="mini-chips">
+                <span id="streak-chip" class="chip">1-day streak</span>
+                <span id="avatar-style-chip" class="chip chip-muted">Default Avatar</span>
+              </div>
+            </div>
+          </div>
+          <div class="profile-actions">
+            <button id="btn-profile" class="btn-ghost" type="button">Stats &amp; Weekly</button>
+            <button id="btn-avatar-edit" class="btn-ghost" type="button">Edit Avatar</button>
+          </div>
         </div>
       </section>
+
       <section class="cards-grid">
-        <article class="game-card kitchen-card">
-          <div class="card-banner kitchen-banner"><span class="badge">Preserved Simulation</span><div class="banner-icon">🍳</div></div>
+        <article class="game-card word-card">
+          <div class="card-art">
+            <svg viewBox="0 0 400 130" class="art-svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="wqBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#1e1b4b"/>
+                  <stop offset="100%" stop-color="#0f172a"/>
+                </linearGradient>
+              </defs>
+              <rect width="400" height="130" fill="url(#wqBg)"/>
+              <rect x="34" y="28" width="54" height="54" rx="12" fill="#172554" stroke="#22d3ee" stroke-width="2"/>
+              <text x="61" y="64" text-anchor="middle" fill="#a5f3fc" font-size="28" font-weight="800">W</text>
+              <rect x="98" y="42" width="54" height="54" rx="12" fill="#312e81" stroke="#8b5cf6" stroke-width="2"/>
+              <text x="125" y="78" text-anchor="middle" fill="#ddd6fe" font-size="28" font-weight="800">Q</text>
+              <rect x="162" y="24" width="54" height="54" rx="12" fill="#172554" stroke="#facc15" stroke-width="2"/>
+              <text x="189" y="60" text-anchor="middle" fill="#fef08a" font-size="28" font-weight="800">2</text>
+            </svg>
+            <span class="tag tag-cyan">365 LEVELS • 6 MODES</span>
+          </div>
           <div class="card-body">
-            <h3>Crazy Kitchen</h3>
-            <p>Existing restaurant simulation &amp; time-management game loaded from <code>./crazy-kitchen/index.html</code>.</p>
-            <div class="progress-meta"><span>Status</span><span>Preserved</span></div>
-            <div class="progress-track"><div class="progress-fill kitchen-fill" style="width:100%"></div></div>
-            <button id="btn-play-kitchen" class="btn-primary kitchen-btn">▶ Play Crazy Kitchen</button>
+            <h3>Word Quest 2.0</h3>
+            <p id="dash-wq-chapter">Chapter 1 • Vocabulary Valley • 6 Puzzle Modes + Photo Detective</p>
+            <div class="progress-meta">
+              <span>Campaign Progress</span>
+              <span id="wq-prog-text">0 / 365</span>
+            </div>
+            <div class="progress-track">
+              <div id="wq-prog-bar" class="progress-fill cyan-fill" style="width:0%"></div>
+            </div>
+            <div class="mini-chips" style="margin-top:6px">
+              <span id="wq-stars" class="chip">0 ★</span>
+              <span id="wq-coins" class="chip chip-muted">100</span>
+            </div>
+            <button id="btn-play-word" class="btn-primary cyan-btn" type="button">Enter Word Quest 2.0</button>
           </div>
         </article>
-        <article class="game-card word-card">
-          <div class="card-banner word-banner"><span class="badge">365 Levels • 8 Chapters</span><div class="banner-icon">🧩</div></div>
+
+        <article class="game-card kitchen-card">
+          <div class="card-art">
+            <svg viewBox="0 0 400 130" class="art-svg" aria-hidden="true">
+              <defs>
+                <linearGradient id="ckBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#451a03"/>
+                  <stop offset="100%" stop-color="#111827"/>
+                </linearGradient>
+              </defs>
+              <rect width="400" height="130" fill="url(#ckBg)"/>
+              <path d="M120 92h160c0-36-32-56-80-56s-80 20-80 56z" fill="#78350f" stroke="#f59e0b" stroke-width="2.5"/>
+              <circle cx="200" cy="30" r="6" fill="#fde68a"/>
+            </svg>
+            <span class="tag tag-amber">PRESERVED ARCADE</span>
+          </div>
           <div class="card-body">
-            <h3>Word Quest</h3>
-            <p>Crossword, Word Search, Word Connect, Word Scramble, Picture Quiz, Missing Letters, Tile Clear &amp; Notebook.</p>
-            <div class="progress-meta"><span>Progress</span><span id="wq-prog-text">0 / 365 levels</span></div>
-            <div class="progress-track"><div id="wq-prog-bar" class="progress-fill word-fill" style="width:0%"></div></div>
-            <button id="btn-play-word" class="btn-primary word-btn">▶ Play Word Quest</button>
+            <h3>Crazy Kitchen</h3>
+            <p>Fast-paced restaurant action with your Chef Avatar overlay, preserved progress, and independent gameplay.</p>
+            <div class="progress-meta">
+              <span>Kitchen Status</span>
+              <span>Ready</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill amber-fill" style="width:100%"></div>
+            </div>
+            <div class="mini-chips" style="margin-top:6px">
+              <span id="kitchen-avatar-chip" class="chip">Chef Hat Ready</span>
+            </div>
+            <button id="btn-play-kitchen" class="btn-primary amber-btn" type="button">Launch Crazy Kitchen</button>
           </div>
         </article>
       </section>
     </main>
   </div>
 
-  <div id="view-kitchen" class="view view-fullscreen">
-    <div class="sub-topbar">
-      <button id="btn-kitchen-back" class="btn-sec">← Dashboard</button>
-      <span class="sub-title">Crazy Kitchen</span>
-    </div>
-    <iframe id="kitchen-frame" src="./crazy-kitchen/index.html" title="Crazy Kitchen" allowfullscreen></iframe>
-  </div>
-
   <div id="view-word" class="view">
-    <header class="topbar">
-      <button id="btn-word-back" class="btn-sec">← Dashboard</button>
-      <span id="wq-header-title" class="sub-title">Word Quest</span>
+    <header class="sub-topbar">
+      <button id="btn-word-back" class="btn-ghost" type="button">← Hub</button>
+      <span id="wq-header-title" class="sub-title">Word Quest 2.0</span>
       <div class="stats-bar">
-        <span id="wq-stars" class="pill">⭐ 0</span>
-        <span id="wq-coins" class="pill">🪙 100</span>
+        <div id="avatar-stage-wq" class="avatar-frame avatar-frame-sm frame-explorer" aria-hidden="true">
+          <span class="avatar-ring-sm">WQ</span>
+        </div>
+        <button id="btn-photo-detective" class="btn-ghost" type="button">Photo Detective</button>
       </div>
     </header>
     <main id="wq-container" class="wq-main"></main>
   </div>
 
-  <div id="modal-backdrop" class="modal-backdrop">
+  <div id="view-kitchen" class="view view-fullscreen">
+    <header class="sub-topbar">
+      <button id="btn-kitchen-back" class="btn-ghost" type="button">← Hub</button>
+      <span class="sub-title">Crazy Kitchen</span>
+      <div class="stats-bar">
+        <div id="avatar-stage-kitchen" class="avatar-frame avatar-frame-sm frame-chef" aria-hidden="true">
+          <span class="avatar-ring-sm">CK</span>
+        </div>
+      </div>
+    </header>
+    <iframe id="kitchen-frame" src="crazy-kitchen/index.html" title="Crazy Kitchen"></iframe>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <div class="modal">
-      <div class="modal-header"><h3 id="modal-title">Title</h3><button id="modal-close" class="icon-btn" aria-label="Close">✕</button></div>
-      <div id="modal-body" class="modal-body"></div>
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body"></div>
     </div>
   </div>
 
-  <script src="word-quest-data.js?v=10p1"></script>
-  <script src="word-quest.js?v=10p1"></script>
-  <script src="app.js?v=10p1"></script>
+  <script src="word-quest-data.js?v=20261226b"></script>
+  <script src="app.js?v=20261226b"></script>
+  <script src="word-quest.js?v=20261226b"></script>
 </body>
 </html>
