@@ -1,398 +1,462 @@
-(function() {
-  const container = () => document.getElementById('wq-container') || document.getElementById('wq-content');
-  const titleEl = () => document.getElementById('wq-header-title') || document.querySelector('#view-word .sub-title');
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const st = () => window.APP_STATE;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
-  function escapeHtml(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const MODE_META = [
+    { id: 'crossword', icon: '✍️', name: 'Crossword', desc: 'Intersecting grid + Across/Down clues' },
+    { id: 'search', icon: '🔎', name: 'Word Search', desc: 'Drag or tap to find hidden words' },
+    { id: 'connect', icon: '⭕', name: 'Word Connect', desc: 'Link letter tiles for words & bonuses' },
+    { id: 'scramble', icon: '🔀', name: 'Word Scramble', desc: 'Unjumble letters with hints & lives' },
+    { id: 'picture', icon: '🖼️', name: 'Picture Quiz', desc: 'Emoji clue + letter tile spelling' },
+    { id: 'missing', icon: '🕳️', name: 'Missing Letters', desc: 'Fill blanks using clues & antonyms' }
+  ];
 
-  function setTitle(text) {
-    const el = titleEl();
-    if (el) el.textContent = text;
-  }
-
-  let activeLevel = null;
-  let qIndex = 0;
-  let score = 0;
+  let currentLevel = null;
+  let currentMode = 'crossword';
   let timerId = null;
-  let answeredCurrent = false;
 
-  function clearTimer() {
-    if (timerId) {
-      clearInterval(timerId);
-      timerId = null;
-    }
+  function stopTimer() {
+    if (timerId) { clearInterval(timerId); timerId = null; }
   }
 
-  window.validateWordQuestLevels = function() {
-    const chapters = Array.isArray(window.WQ_CHAPTERS) ? window.WQ_CHAPTERS : [];
-    const levels = Array.isArray(window.WQ_LEVELS) ? window.WQ_LEVELS : [];
-    const errors = [];
-    if (chapters.length !== 10) errors.push('Expected 10 chapters, got ' + chapters.length);
-    if (levels.length !== 100) errors.push('Expected 100 levels, got ' + levels.length);
-
-    const seen = new Set();
-    levels.forEach((lvl, idx) => {
-      if (!lvl || typeof lvl.level !== 'number') {
-        errors.push('Invalid level at index ' + idx);
-        return;
-      }
-      if (seen.has(lvl.level)) errors.push('Duplicate level ' + lvl.level);
-      seen.add(lvl.level);
-      if (!Array.isArray(lvl.questions) || lvl.questions.length === 0) {
-        errors.push('Level ' + lvl.level + ' has no questions');
-        return;
-      }
-      lvl.questions.forEach((q, qi) => {
-        if (!q || !q.answer) errors.push('Level ' + lvl.level + ' Q' + (qi + 1) + ' missing answer');
-        if (q.type === 'scramble' && !q.scrambled) errors.push('Level ' + lvl.level + ' Q' + (qi + 1) + ' missing scrambled');
-        if (q.type !== 'scramble' && (!Array.isArray(q.options) || !q.options.includes(q.answer))) {
-          errors.push('Level ' + lvl.level + ' Q' + (qi + 1) + ' options missing answer');
-        }
-      });
-    });
-
-    return { chapterCount: chapters.length, levelCount: levels.length, errors };
-  };
-
-  function getQuestionKey(q) {
-    return (q.type || 'mcq') + '|' + String(q.answer || '').toUpperCase() + '|' + String(q.prompt || '');
+  function dayOfYear(d) {
+    return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
   }
 
-  window.renderWQChapters = function() {
-    clearTimer();
-    setTitle('Word Quest • Chapters');
-    const s = window.APP_STATE || { wrongReview: [], unlockedLevel: 1, levelStars: {} };
-    const wrongList = Array.isArray(s.wrongReview) ? s.wrongReview : [];
-    const endlessUnlocked = s.unlockedLevel > 100 || !!(s.levelStars && s.levelStars[100]);
+  function todayKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
 
-    let html = `
-      <div class="action-row" style="margin-top:0;">
-        <button class="btn-sec" id="wq-daily-btn">📅 Daily Challenge</button>
-        <button class="btn-sec" id="wq-review-btn">🔁 Review Wrong (${wrongList.length})</button>
-        ${endlessUnlocked ? '<button class="btn-sec" id="wq-endless-btn">♾️ Endless Mode</button>' : ''}
-      </div>
-      <div class="chapter-grid">
+  function injectStyles() {
+    if ($('wq-modes-style')) return;
+    const style = document.createElement('style');
+    style.id = 'wq-modes-style';
+    style.textContent = `
+      .wq-banner { background: linear-gradient(135deg,#ec4899,#8b5cf6 55%,#06b6d4); border-radius:22px; padding:18px; color:#fff; margin-bottom:14px; }
+      .wq-banner h2 { margin:0 0 6px; font-size:1.45rem; }
+      .wq-actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+      .wq-mode-strip { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:18px; }
+      .wq-mode-btn { background:rgba(23,37,84,0.92); border:1px solid rgba(255,255,255,0.2); border-radius:16px; padding:12px; color:#fff; text-align:left; cursor:pointer; }
+      .wq-mode-btn.active { border-color:#fde047; box-shadow:0 0 0 2px rgba(253,224,71,0.35); }
+      .wq-chapters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
+      .wq-ch-card { background:rgba(23,37,84,0.9); border:1px solid var(--c,#38bdf8); border-top:4px solid var(--c,#38bdf8); border-radius:16px; padding:14px; color:#fff; text-align:left; cursor:pointer; }
+      .wq-levels { display:grid; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:9px; margin-top:12px; }
+      .wq-lvl { border:2px solid #38bdf8; background:#172554; color:#fff; border-radius:13px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
+      .wq-lvl.done { border-color:#4ade80; }
+      .wq-lvl.locked { opacity:0.35; cursor:not-allowed; }
+      .wq-arena { background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.18); border-radius:22px; padding:16px; }
+      .wq-arena-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+      .cw-grid { display:inline-grid; gap:4px; margin:10px 0; }
+      .cw-cell { width:40px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:#1e293b; color:#fff; font-weight:900; font-size:1.05rem; text-align:center; text-transform:uppercase; }
+      .cw-cell.block { background:transparent; border-color:transparent; pointer-events:none; }
+      .cw-cell.active-word { border-color:#fde047; background:#312e81; }
+      .cw-cell.ok { background:#166534; border-color:#86efac; }
+      .ws-grid { display:grid; grid-template-columns:repeat(7, minmax(38px, 1fr)); gap:5px; max-width:340px; margin:12px auto; touch-action:none; user-select:none; }
+      .ws-cell { aspect-ratio:1; border-radius:10px; border:1px solid rgba(255,255,255,0.22); background:#1e293b; color:#fff; font-weight:900; font-size:1.05rem; display:grid; place-items:center; cursor:pointer; }
+      .ws-cell.sel { background:#0284c7; border-color:#7dd3fc; }
+      .ws-cell.found { background:#15803d; border-color:#86efac; }
+      .tile-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0; }
+      .letter-tile { min-width:48px; height:48px; border-radius:12px; border:2px solid #93c5fd; background:#1e3a8a; color:#fff; font-weight:900; font-size:1.15rem; cursor:pointer; touch-action:manipulation; }
+      .letter-tile.used { opacity:0.35; }
+      .vocab-card { margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(30,41,59,0.9); border-left:4px solid #38bdf8; }
+      @media (max-width:520px) { .cw-cell { width:34px; height:34px; font-size:0.95rem; } }
     `;
+    document.head.appendChild(style);
+  }
 
-    (window.WQ_CHAPTERS || []).forEach(ch => {
-      const startLvl = (ch.id - 1) * 10 + 1;
-      let doneCount = 0;
-      for (let i = startLvl; i < startLvl + 10; i++) {
-        if ((s.levelStars[i] || 0) >= 1) doneCount++;
-      }
-      html += `
-        <div class="chapter-card" data-ch="${ch.id}" style="border-top:4px solid ${escapeHtml(ch.color)};">
-          <div style="font-size:1.8rem;">${escapeHtml(ch.icon)}</div>
-          <h3>${ch.id}. ${escapeHtml(ch.name)}</h3>
-          <p>${escapeHtml(ch.desc)}</p>
-          <div class="progress-bar"><div class="progress-fill" style="width:${doneCount * 10}%;background:${escapeHtml(ch.color)};"></div></div>
-          <div style="font-size:0.78rem;color:var(--muted);margin-top:6px;">${doneCount} / 10 completed</div>
-        </div>
-      `;
+  function rewardLevel(levelNum, stars, score) {
+    const s = st();
+    const oldStars = s.levelStars[levelNum] || 0;
+    const oldBest = s.bestScores[levelNum] || 0;
+    const claimed = s.levelRewardsClaimed[levelNum] || { xp: 0, coins: 0 };
+    s.levelStars[levelNum] = Math.max(oldStars, stars);
+    s.bestScores[levelNum] = Math.max(oldBest, score);
+    if (stars > 0 && levelNum === (+s.unlockedLevel || 1)) {
+      s.unlockedLevel = Math.min(365, levelNum + 1);
+    }
+    const targetXp = s.bestScores[levelNum] * 25;
+    const targetCoins = s.levelStars[levelNum] * 15;
+    const gainXp = Math.max(0, targetXp - claimed.xp);
+    const gainCoins = Math.max(0, targetCoins - claimed.coins);
+    s.levelRewardsClaimed[levelNum] = { xp: Math.max(claimed.xp, targetXp), coins: Math.max(claimed.coins, targetCoins) };
+    s.xp = (s.xp || 0) + gainXp;
+    s.coins = (s.coins || 0) + gainCoins;
+    window.playSfx('win');
+    if (stars >= 2 && window.launchConfetti) window.launchConfetti();
+    window.refreshDashboard();
+    return { gainXp, gainCoins };
+  }
+
+  function renderVocabBox(entry) {
+    return `<div class="vocab-card">
+      <div><strong>${esc(entry.emoji)} ${esc(entry.word)}</strong> — ${esc(entry.meaning)}</div>
+      <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px">Example: <em>${esc(entry.example)}</em></div>
+      <div style="font-size:0.82rem;color:#93c5fd;margin-top:4px">Synonym: ${esc(entry.synonym)} • Opposite: ${esc(entry.opposite)}</div>
+    </div>`;
+  }
+
+  window.renderWQChapters = function () {
+    stopTimer();
+    injectStyles();
+    const s = st();
+    const done = Object.values(s.levelStars).filter((v) => (+v || 0) > 0).length;
+    const dailyIdx = (dayOfYear(new Date()) % 365);
+    const box = $('wq-container');
+    box.innerHTML = `
+      <section class="wq-banner">
+        <h2>365 Days • 6 Real Word Puzzle Modes</h2>
+        <p>Completed: <strong>${done} / 365</strong> • Unlocked up to Day <strong>${s.unlockedLevel || 1}</strong></p>
+      </section>
+      <div class="wq-actions">
+        <button id="wq-daily-btn" class="btn-sec">📅 Today's Challenge (Day ${dailyIdx + 1})</button>
+        <button id="wq-continue-btn" class="btn-sec">▶ Continue Day ${Math.min(365, s.unlockedLevel || 1)}</button>
+      </div>
+      <div class="wq-mode-strip">
+        ${MODE_META.map((m) => `<button class="wq-mode-btn ${currentMode === m.id ? 'active' : ''}" data-mode="${m.id}"><div>${m.icon} <strong>${m.name}</strong></div><small style="color:#cbd5e1">${m.desc}</small></button>`).join('')}
+      </div>
+      <div class="wq-chapters">
+        ${window.WQ_CHAPTERS.map((ch) => {
+          const levels = window.WQ_LEVELS.filter((l) => l.chapter === ch.id);
+          const cleared = levels.filter((l) => (s.levelStars[l.level] || 0) > 0).length;
+          return `<button class="wq-ch-card" data-ch="${ch.id}" style="--c:${ch.color}"><div>${ch.icon} <strong>${esc(ch.name)}</strong></div><small style="color:#cbd5e1">${cleared} / ${levels.length} days</small></button>`;
+        }).join('')}
+      </div>
+    `;
+    $('wq-daily-btn').onclick = () => openLevel(window.WQ_LEVELS[dailyIdx], currentMode);
+    $('wq-continue-btn').onclick = () => openLevel(window.WQ_LEVELS[Math.min(365, s.unlockedLevel || 1) - 1], currentMode);
+    box.querySelectorAll('.wq-mode-btn').forEach((btn) => {
+      btn.onclick = () => { currentMode = btn.dataset.mode; window.renderWQChapters(); };
     });
-    html += '</div>';
-    const box = container();
-    if (!box) return;
-    box.innerHTML = html;
-
-    document.querySelectorAll('.chapter-card').forEach(card => {
-      card.onclick = () => renderChapterLevels(Number(card.dataset.ch));
+    box.querySelectorAll('.wq-ch-card').forEach((btn) => {
+      btn.onclick = () => renderChapterLevels(+btn.dataset.ch);
     });
-
-    const dailyBtn = document.getElementById('wq-daily-btn');
-    if (dailyBtn) {
-      dailyBtn.onclick = () => {
-        const levels = window.WQ_LEVELS || [];
-        if (!levels.length) return;
-        const dayKey = window.getLocalDayKey ? window.getLocalDayKey() : String(new Date().getDate());
-        const dayNum = Number(dayKey.replace(/-/g, '')) || 1;
-        const lvl = levels[dayNum % levels.length];
-        startLevel(Object.assign({}, lvl, { mode: 'daily', dayKey }));
-      };
-    }
-
-    const revBtn = document.getElementById('wq-review-btn');
-    if (revBtn) {
-      revBtn.onclick = () => {
-        const currentWrong = (window.APP_STATE && window.APP_STATE.wrongReview) || [];
-        if (!currentWrong.length) {
-          return window.showModal('Review', 'No missed questions right now. Great job!');
-        }
-        startLevel({
-          level: 0,
-          mode: 'review',
-          title: 'Review Mistakes',
-          timed: false,
-          questions: currentWrong.slice(0, 5)
-        });
-      };
-    }
-
-    const endBtn = document.getElementById('wq-endless-btn');
-    if (endBtn) {
-      endBtn.onclick = () => {
-        const pool = (window.WQ_LEVELS || []).flatMap(l => l.questions).sort(() => Math.random() - 0.5).slice(0, 5);
-        startLevel({ level: 101, mode: 'endless', title: 'Endless Challenge', timed: true, questions: pool });
-      };
-    }
   };
 
   function renderChapterLevels(chId) {
-    clearTimer();
-    const ch = (window.WQ_CHAPTERS || []).find(c => c.id === chId);
-    if (!ch) return;
-    setTitle(ch.name);
-    const s = window.APP_STATE;
-    const levels = (window.WQ_LEVELS || []).filter(l => l.chapter === chId);
-
-    let html = `<button class="btn-sec" id="back-ch">← All Chapters</button><div class="level-grid">`;
-    levels.forEach(lvl => {
-      const locked = lvl.level > s.unlockedLevel;
-      const stars = s.levelStars[lvl.level] || 0;
-      html += `
-        <button class="lvl-btn ${locked ? 'locked' : ''} ${stars ? 'completed' : ''}" data-lvl="${lvl.level}" ${locked ? 'disabled' : ''}>
-          <span>${locked ? '🔒' : lvl.level}</span>
-          <span class="lvl-stars">${'★'.repeat(stars)}</span>
-        </button>
-      `;
-    });
-    html += '</div>';
-    const box = container();
-    if (!box) return;
-    box.innerHTML = html;
-
-    document.getElementById('back-ch').onclick = () => window.renderWQChapters();
-    document.querySelectorAll('.lvl-btn:not(.locked)').forEach(btn => {
-      btn.onclick = () => {
-        const target = (window.WQ_LEVELS || []).find(l => l.level === Number(btn.dataset.lvl));
-        if (target) startLevel(Object.assign({}, target, { mode: 'campaign' }));
-      };
-    });
-  }
-
-  function startLevel(lvl) {
-    if (!lvl || !Array.isArray(lvl.questions) || !lvl.questions.length) return;
-    activeLevel = lvl;
-    qIndex = 0;
-    score = 0;
-    renderQuestion();
-  }
-
-  function renderQuestion() {
-    clearTimer();
-    answeredCurrent = false;
-    const q = activeLevel.questions[qIndex];
-    setTitle(activeLevel.title);
-    let timeLeft = activeLevel.timed ? 25 : 0;
-
-    let inner = `
-      <div class="quiz-card">
-        <div class="q-meta">
-          <span>Question ${qIndex + 1} / ${activeLevel.questions.length}</span>
-          ${activeLevel.timed ? `<span id="wq-timer">⏱ ${timeLeft}s</span>` : '<span>Relaxed Mode</span>'}
-        </div>
-        <div class="q-prompt">${escapeHtml(q.prompt)}</div>
-    `;
-
-    if (q.type === 'scramble') {
-      const tiles = String(q.scrambled || '').split('').map(c => `<div class="tile">${escapeHtml(c)}</div>`).join('');
-      inner += `<div class="tile-row">${tiles}</div>`;
-      inner += `<input class="text-input" id="scr-input" placeholder="Type the unscrambled word..." autocomplete="off" />`;
-      inner += `<div class="action-row"><button class="play-btn word" id="scr-submit">Submit Answer</button></div>`;
-    } else {
-      const shuffled = [...(q.options || [])].sort(() => Math.random() - 0.5);
-      inner += `<div class="opt-list">${shuffled.map(o => `<button class="opt-btn" data-opt="${escapeHtml(o)}">${escapeHtml(o)}</button>`).join('')}</div>`;
-    }
-
-    inner += `
-        <div class="action-row">
-          <button class="btn-sec" id="btn-hint">💡 Hint (10 coins)</button>
-          <button class="btn-sec" id="btn-quit-lvl">Exit Level</button>
-        </div>
-        <div id="wq-feedback"></div>
+    stopTimer();
+    const s = st();
+    const ch = window.WQ_CHAPTERS[chId - 1];
+    const lvls = window.WQ_LEVELS.filter((l) => l.chapter === chId);
+    const box = $('wq-container');
+    box.innerHTML = `
+      <div class="wq-arena-top">
+        <button id="wq-back-ch" class="btn-sec">← Chapters</button>
+        <strong>${ch.icon} ${esc(ch.name)}</strong>
+      </div>
+      <div class="wq-levels">
+        ${lvls.map((l) => {
+          const stars = s.levelStars[l.level] || 0;
+          const open = l.level <= (s.unlockedLevel || 1);
+          return `<button class="wq-lvl ${stars ? 'done' : ''} ${open ? '' : 'locked'}" data-lvl="${l.level}" ${open ? '' : 'disabled'}>
+            <strong>${l.level}</strong>
+            <span style="font-size:0.7rem">${l.difficulty}</span>
+            <small style="color:#fde047">${'★'.repeat(stars) || '☆☆☆'}</small>
+          </button>`;
+        }).join('')}
       </div>
     `;
-
-    const box = container();
-    if (!box) return;
-    box.innerHTML = inner;
-
-    if (activeLevel.timed) {
-      timerId = setInterval(() => {
-        timeLeft--;
-        const tEl = document.getElementById('wq-timer');
-        if (tEl) tEl.textContent = `⏱ ${timeLeft}s`;
-        if (timeLeft <= 0) {
-          clearTimer();
-          handleAnswer('', q);
-        }
-      }, 1000);
-    }
-
-    document.getElementById('btn-quit-lvl').onclick = () => window.renderWQChapters();
-    document.getElementById('btn-hint').onclick = () => {
-      if (answeredCurrent) return;
-      if (window.APP_STATE.coins < 10) return window.showModal('Hint', 'You need 10 coins for a hint.');
-      window.APP_STATE.coins -= 10;
-      window.saveAppState();
-      window.refreshDashboard();
-      const hintText = q.hint || `Starts with "${q.answer[0]}" and has ${q.answer.length} letters.`;
-      window.showModal('Hint', escapeHtml(hintText));
-    };
-
-    if (q.type === 'scramble') {
-      const inputEl = document.getElementById('scr-input');
-      const submitFn = () => {
-        const val = (inputEl ? inputEl.value : '').trim().toUpperCase();
-        handleAnswer(val, q);
-      };
-      document.getElementById('scr-submit').onclick = submitFn;
-      if (inputEl) {
-        inputEl.onkeydown = (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            submitFn();
-          }
-        };
-      }
-    } else {
-      document.querySelectorAll('.opt-btn').forEach(btn => {
-        btn.onclick = () => handleAnswer(btn.dataset.opt, q, btn);
-      });
-    }
+    $('wq-back-ch').onclick = window.renderWQChapters;
+    box.querySelectorAll('.wq-lvl:not(.locked)').forEach((btn) => {
+      btn.onclick = () => openLevel(window.WQ_LEVELS[+btn.dataset.lvl - 1], currentMode);
+    });
   }
 
-  function handleAnswer(choice, q, clickedBtn) {
-    if (answeredCurrent) return;
-    answeredCurrent = true;
-    clearTimer();
-
-    const isCorrect = String(choice).trim().toUpperCase() === String(q.answer).trim().toUpperCase();
-    document.querySelectorAll('.opt-btn, #scr-submit').forEach(b => b.disabled = true);
-
-    const s = window.APP_STATE;
-    const qKey = getQuestionKey(q);
-
-    if (clickedBtn) clickedBtn.classList.add(isCorrect ? 'correct' : 'wrong');
-    if (isCorrect) {
-      score++;
-      window.playBeep('ok');
-      if (activeLevel.mode === 'review') {
-        s.wrongReview = (s.wrongReview || []).filter(item => getQuestionKey(item) !== qKey);
-        window.saveAppState();
-      }
-    } else {
-      window.playBeep('err');
-      const existing = (s.wrongReview || []).filter(item => getQuestionKey(item) !== qKey);
-      existing.unshift(q);
-      s.wrongReview = existing.slice(0, 30);
-      window.saveAppState();
-    }
-
-    const fb = document.getElementById('wq-feedback');
-    if (fb) {
-      fb.innerHTML = `
-        <div class="explain-box" style="border-left-color:${isCorrect ? '#22c55e' : '#ef4444'};">
-          <strong>${isCorrect ? '✅ Correct!' : `❌ Not quite — Answer: ${escapeHtml(q.answer)}`}</strong>
-          <p style="margin:6px 0;">${escapeHtml(q.meaning)}</p>
-          <p style="margin:0;color:var(--muted);"><em>Example:</em> ${escapeHtml(q.example)}</p>
-          <div class="action-row">
-            <button class="play-btn word" id="btn-next-q">${qIndex + 1 < activeLevel.questions.length ? 'Next Question →' : 'See Results'}</button>
+  function openLevel(level, mode) {
+    stopTimer();
+    currentLevel = level;
+    currentMode = mode || level.primaryMode || 'crossword';
+    const s = st();
+    s.modesPlayed[currentMode] = true;
+    window.saveAppState();
+    $('wq-header-title').textContent = level.title + ' • ' + currentMode.toUpperCase();
+    const box = $('wq-container');
+    box.innerHTML = `
+      <div class="wq-arena">
+        <div class="wq-arena-top">
+          <button id="wq-exit-lvl" class="btn-sec">← Levels</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            ${MODE_META.map((m) => `<button class="btn-sec" data-switch="${m.id}" style="${m.id === currentMode ? 'border-color:#fde047' : ''}">${m.icon}</button>`).join('')}
           </div>
         </div>
-      `;
-      document.getElementById('btn-next-q').onclick = () => {
-        qIndex++;
-        if (qIndex < activeLevel.questions.length) renderQuestion();
-        else finishLevel();
-      };
-    }
-  }
-
-  function finishLevel() {
-    const total = activeLevel.questions.length;
-    const stars = score === total ? 3 : score >= Math.ceil(total * 0.66) ? 2 : score >= 1 ? 1 : 0;
-    const s = window.APP_STATE;
-
-    let earnedXP = 0;
-    let earnedCoins = 0;
-    let note = '';
-
-    if (activeLevel.mode === 'campaign' && activeLevel.level >= 1 && activeLevel.level <= 100) {
-      const prevStars = s.levelStars[activeLevel.level] || 0;
-      const prevScore = s.bestScores[activeLevel.level] || 0;
-      const claimed = s.levelRewardsClaimed[activeLevel.level] || { xp: 0, coins: 0 };
-
-      const newStars = Math.max(prevStars, stars);
-      const newScore = Math.max(prevScore, score);
-      s.levelStars[activeLevel.level] = newStars;
-      s.bestScores[activeLevel.level] = newScore;
-
-      if (stars >= 1 && s.unlockedLevel === activeLevel.level) {
-        s.unlockedLevel = Math.min(101, activeLevel.level + 1);
-      }
-
-      const targetXP = newScore * 20;
-      const targetCoins = newStars * 15;
-      earnedXP = Math.max(0, targetXP - (claimed.xp || 0));
-      earnedCoins = Math.max(0, targetCoins - (claimed.coins || 0));
-      s.levelRewardsClaimed[activeLevel.level] = {
-        xp: Math.max(claimed.xp || 0, targetXP),
-        coins: Math.max(claimed.coins || 0, targetCoins)
-      };
-
-      if (activeLevel.level === 10 && !s.badges.includes('Chapter 1 Master')) s.badges.push('Chapter 1 Master');
-      if (activeLevel.level === 50 && !s.badges.includes('Halfway Hero')) s.badges.push('Halfway Hero');
-      if (activeLevel.level === 100 && !s.badges.includes('English Champion')) s.badges.push('English Champion');
-
-      if (earnedXP === 0 && earnedCoins === 0) {
-        note = 'Replay complete — best score already claimed (anti-farming active).';
-      }
-    } else if (activeLevel.mode === 'daily') {
-      const dayKey = activeLevel.dayKey || (window.getLocalDayKey ? window.getLocalDayKey() : '');
-      if (s.lastDailyChallengeDate !== dayKey) {
-        s.lastDailyChallengeDate = dayKey;
-        earnedXP = score * 15;
-        earnedCoins = stars * 10;
-      } else {
-        note = 'Daily Challenge reward already claimed today.';
-      }
-    } else if (activeLevel.mode === 'review') {
-      earnedXP = score * 5;
-      note = 'Review mode — missed items you answered correctly were cleared.';
-    } else if (activeLevel.mode === 'endless') {
-      earnedXP = score * 10;
-      earnedCoins = stars * 5;
-    }
-
-    s.xp += earnedXP;
-    s.coins += earnedCoins;
-    window.saveAppState();
-    window.refreshDashboard();
-    if (stars >= 2 && (earnedXP > 0 || earnedCoins > 0)) window.launchConfetti();
-
-    const box = container();
-    if (!box) return;
-    box.innerHTML = `
-      <div class="quiz-card" style="text-align:center;">
-        <h2>${stars >= 1 ? '🎉 Level Complete!' : 'Keep Practicing!'}</h2>
-        <div style="font-size:2.4rem;color:#facc15;margin:10px 0;">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
-        <p>Score: <strong>${score} / ${total}</strong></p>
-        <p>Earned: <strong>+${earnedXP} XP</strong> • <strong>+${earnedCoins} Coins</strong></p>
-        ${note ? `<p class="muted">${escapeHtml(note)}</p>` : ''}
-        <div class="action-row" style="justify-content:center;">
-          <button class="btn-sec" id="res-replay">↻ Replay</button>
-          <button class="play-btn word" style="width:auto;padding:10px 22px;" id="res-chapters">Chapters</button>
-        </div>
+        <div id="wq-game-stage"></div>
       </div>
     `;
-    document.getElementById('res-replay').onclick = () => startLevel(activeLevel);
-    document.getElementById('res-chapters').onclick = () => window.renderWQChapters();
+    $('wq-exit-lvl').onclick = () => renderChapterLevels(level.chapter);
+    box.querySelectorAll('[data-switch]').forEach((b) => {
+      b.onclick = () => openLevel(level, b.dataset.switch);
+    });
+    const stage = $('wq-game-stage');
+    if (currentMode === 'crossword') runCrossword(stage, level);
+    else if (currentMode === 'search') runWordSearch(stage, level);
+    else if (currentMode === 'connect') runWordConnect(stage, level);
+    else if (currentMode === 'scramble') runScramble(stage, level);
+    else if (currentMode === 'picture') runPictureQuiz(stage, level);
+    else runMissingLetters(stage, level);
   }
+
+  // A. CROSSWORD
+  function runCrossword(stage, level) {
+    const w1 = level.words[0].word.slice(0, 5);
+    const w2 = level.words[1].word.slice(0, 5);
+    const size = 5;
+    stage.innerHTML = `
+      <h3>✍️ Crossword</h3>
+      <p><strong>Across:</strong> ${esc(level.words[0].meaning)} (${w1.length} letters) • <strong>Down (col 0):</strong> ${esc(level.words[1].meaning)}</p>
+      <div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${size},40px)"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button id="cw-hint" class="btn-sec">💡 Reveal 1st Letter</button>
+        <button id="cw-check" class="btn-sec">✓ Check Crossword</button>
+      </div>
+      <div id="cw-msg"></div>
+      ${renderVocabBox(level.words[0])}
+    `;
+    const grid = $('cw-grid');
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        const inp = document.createElement('input');
+        inp.maxLength = 1;
+        inp.dataset.r = r; inp.dataset.c = c;
+        const active = (r === 0 || c === 0);
+        inp.className = 'cw-cell ' + (active ? 'active-word' : 'block');
+        if (!active) inp.disabled = true;
+        inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+        grid.appendChild(inp);
+      }
+    }
+    $('cw-hint').onclick = () => {
+      const cells = grid.querySelectorAll('.cw-cell:not(.block)');
+      cells.forEach((cell) => {
+        const r = +cell.dataset.r, c = +cell.dataset.c;
+        if (r === 0 && !cell.value) cell.value = w1[c] || '';
+        if (c === 0 && !cell.value) cell.value = w2[r] || '';
+      });
+    };
+    $('cw-check').onclick = () => {
+      let ok = true;
+      grid.querySelectorAll('.cw-cell:not(.block)').forEach((cell) => {
+        const r = +cell.dataset.r, c = +cell.dataset.c;
+        const expected = r === 0 ? w1[c] : w2[r];
+        if (cell.value.toUpperCase() === expected) cell.classList.add('ok');
+        else ok = false;
+      });
+      if (ok) {
+        const rew = rewardLevel(level.level, 3, 3);
+        $('cw-msg').innerHTML = `<p style="color:#4ade80">🎉 Crossword solved! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+      } else {
+        window.playSfx('bad');
+        $('cw-msg').innerHTML = `<p style="color:#fbbf24">Some letters don't match yet — try a hint or keep editing.</p>`;
+      }
+    };
+  }
+
+  // B. WORD SEARCH (drag or tap)
+  function runWordSearch(stage, level) {
+    const targets = [level.words[0].word.slice(0, 5), level.words[1].word.slice(0, 4)];
+    const size = 7;
+    const board = Array.from({ length: size }, () => Array.from({ length: size }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))));
+    for (let i = 0; i < targets[0].length; i++) board[1][i + 1] = targets[0][i];
+    for (let i = 0; i < targets[1].length; i++) board[i + 1][5] = targets[1][i];
+    const found = new Set();
+    let sec = 60;
+
+    stage.innerHTML = `
+      <div style="display:flex;justify-content:space-between"><h3>🔎 Word Search</h3><span id="ws-timer">⏱ 60s</span></div>
+      <p>Find: <strong id="ws-targets">${targets.map((w) => `<span data-w="${w}">${w}</span>`).join(' • ')}</strong></p>
+      <div id="ws-grid" class="ws-grid"></div>
+      <div id="ws-msg"></div>
+      ${renderVocabBox(level.words[1])}
+    `;
+    timerId = setInterval(() => {
+      sec = Math.max(0, sec - 1);
+      if ($('ws-timer')) $('ws-timer').textContent = '⏱ ' + sec + 's';
+      if (sec === 0) stopTimer();
+    }, 1000);
+
+    const grid = $('ws-grid');
+    let dragging = false, selected = [];
+    const clearSel = () => {
+      grid.querySelectorAll('.ws-cell.sel').forEach((el) => el.classList.remove('sel'));
+      selected = [];
+    };
+    const commitSel = () => {
+      const word = selected.map((el) => el.textContent).join('');
+      const rev = word.split('').reverse().join('');
+      const match = targets.find((t) => t === word || t === rev);
+      if (match && !found.has(match)) {
+        found.add(match);
+        selected.forEach((el) => el.classList.add('found'));
+        const span = stage.querySelector(`[data-w="${match}"]`);
+        if (span) span.style.textDecoration = 'line-through';
+        window.playSfx('ok');
+        if (found.size === targets.length) {
+          stopTimer();
+          const rew = rewardLevel(level.level, 3, 3);
+          $('ws-msg').innerHTML = `<p style="color:#4ade80">🎉 All words found! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+        }
+      }
+      clearSel();
+    };
+    board.forEach((row, r) => row.forEach((ch, c) => {
+      const cell = document.createElement('div');
+      cell.className = 'ws-cell';
+      cell.textContent = ch;
+      cell.dataset.r = r; cell.dataset.c = c;
+      cell.addEventListener('pointerdown', (e) => { e.preventDefault(); dragging = true; clearSel(); cell.classList.add('sel'); selected.push(cell); });
+      cell.addEventListener('pointerenter', () => { if (dragging && !selected.includes(cell)) { cell.classList.add('sel'); selected.push(cell); } });
+      grid.appendChild(cell);
+    }));
+    window.addEventListener('pointerup', () => { if (dragging) { dragging = false; commitSel(); } }, { once: true });
+  }
+
+  // C. WORD CONNECT
+  function runWordConnect(stage, level) {
+    const baseWord = level.words[0].word;
+    const letters = baseWord.split('').sort(() => Math.random() - 0.5);
+    const foundWords = new Set();
+    let built = '';
+    stage.innerHTML = `
+      <h3>⭕ Word Connect</h3>
+      <p>Tap tiles to form <strong>${esc(baseWord)}</strong> (or 3+ letter bonus words).</p>
+      <div style="font-size:1.5rem;font-weight:900;letter-spacing:4px;min-height:36px" id="wc-word"></div>
+      <div class="tile-row" id="wc-tiles"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="wc-clear" class="btn-sec">Clear</button>
+        <button id="wc-submit" class="btn-sec">Submit Word</button>
+      </div>
+      <div id="wc-found" style="margin-top:10px;color:#4ade80"></div>
+      ${renderVocabBox(level.words[0])}
+    `;
+    const tilesEl = $('wc-tiles');
+    letters.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.className = 'letter-tile';
+      btn.textContent = ch;
+      btn.onclick = () => {
+        if (btn.classList.contains('used')) return;
+        btn.classList.add('used');
+        built += ch;
+        $('wc-word').textContent = built;
+      };
+      tilesEl.appendChild(btn);
+    });
+    $('wc-clear').onclick = () => {
+      built = '';
+      $('wc-word').textContent = '';
+      tilesEl.querySelectorAll('.letter-tile').forEach((b) => b.classList.remove('used'));
+    };
+    $('wc-submit').onclick = () => {
+      if (built.length >= 3 && !foundWords.has(built)) {
+        foundWords.add(built);
+        $('wc-found').textContent = 'Found: ' + Array.from(foundWords).join(', ');
+        if (built === baseWord || foundWords.size >= 2) {
+          const rew = rewardLevel(level.level, 3, 3);
+          $('wc-found').innerHTML += ` — Level complete! +${rew.gainXp} XP, +${rew.gainCoins} coins`;
+        }
+      } else {
+        window.playSfx('bad');
+      }
+      $('wc-clear').click();
+    };
+  }
+
+  // D. WORD SCRAMBLE
+  function runScramble(stage, level) {
+    const entry = level.words[2];
+    const target = entry.word;
+    const scrambled = target.split('').sort(() => Math.random() - 0.5).join('');
+    let lives = 3;
+    stage.innerHTML = `
+      <h3>🔀 Word Scramble</h3>
+      <p>Clue: ${esc(entry.meaning)} • Lives: <strong id="sc-lives">${lives}</strong></p>
+      <div style="font-size:2rem;font-weight:900;letter-spacing:8px;margin:12px 0">${esc(scrambled)}</div>
+      <input id="sc-input" type="text" placeholder="Type unscrambled word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
+      <button id="sc-check" class="btn-sec">Check</button>
+      <div id="sc-msg"></div>
+      ${renderVocabBox(entry)}
+    `;
+    $('sc-check').onclick = () => {
+      const guess = ($('sc-input').value || '').trim().toUpperCase();
+      if (guess === target) {
+        const rew = rewardLevel(level.level, Math.max(1, lives), lives);
+        $('sc-msg').innerHTML = `<p style="color:#4ade80">🎉 Correct! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+      } else {
+        lives = Math.max(0, lives - 1);
+        $('sc-lives').textContent = lives;
+        window.playSfx('bad');
+        $('sc-msg').innerHTML = `<p style="color:#fbbf24">Not quite. Hint: starts with ${target[0]}.</p>`;
+      }
+    };
+  }
+
+  // E. PICTURE QUIZ
+  function runPictureQuiz(stage, level) {
+    const entry = level.words[0];
+    const target = entry.word;
+    const pool = (target + 'RSTLN').slice(0, Math.max(target.length + 2, 7)).split('').sort(() => Math.random() - 0.5);
+    let guess = '';
+    stage.innerHTML = `
+      <h3>🖼️ Picture Quiz</h3>
+      <div style="font-size:4rem;text-align:center;margin:10px 0">${esc(entry.emoji)}</div>
+      <div id="pq-guess" style="font-size:1.7rem;font-weight:900;letter-spacing:6px;text-align:center;min-height:40px"></div>
+      <div class="tile-row" id="pq-tiles"></div>
+      <div style="display:flex;gap:8px;justify-content:center">
+        <button id="pq-clear" class="btn-sec">Clear</button>
+        <button id="pq-check" class="btn-sec">Verify</button>
+      </div>
+      <div id="pq-msg"></div>
+      ${renderVocabBox(entry)}
+    `;
+    const tiles = $('pq-tiles');
+    pool.forEach((ch) => {
+      const b = document.createElement('button');
+      b.className = 'letter-tile';
+      b.textContent = ch;
+      b.onclick = () => { if (!b.classList.contains('used')) { b.classList.add('used'); guess += ch; $('pq-guess').textContent = guess; } };
+      tiles.appendChild(b);
+    });
+    $('pq-clear').onclick = () => { guess = ''; $('pq-guess').textContent = ''; tiles.querySelectorAll('.letter-tile').forEach((b) => b.classList.remove('used')); };
+    $('pq-check').onclick = () => {
+      if (guess === target) {
+        const rew = rewardLevel(level.level, 3, 3);
+        $('pq-msg').innerHTML = `<p style="color:#4ade80">🎉 Spot on! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+      } else {
+        window.playSfx('bad');
+        $('pq-msg').innerHTML = `<p style="color:#fbbf24">Try again — ${esc(entry.meaning)}</p>`;
+      }
+    };
+  }
+
+  // F. MISSING LETTERS
+  function runMissingLetters(stage, level) {
+    const entry = level.words[3];
+    const target = entry.word;
+    const masked = target.split('').map((ch, i) => (i % 2 === 1 ? '_' : ch)).join(' ');
+    stage.innerHTML = `
+      <h3>🕳️ Missing Letters</h3>
+      <p>Clue: ${esc(entry.meaning)} • Opposite: <strong>${esc(entry.opposite)}</strong></p>
+      <div style="font-size:2rem;font-weight:900;letter-spacing:6px;margin:12px 0">${esc(masked)}</div>
+      <input id="ml-input" type="text" placeholder="Complete the word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
+      <button id="ml-check" class="btn-sec">Submit</button>
+      <div id="ml-msg"></div>
+      ${renderVocabBox(entry)}
+    `;
+    $('ml-check').onclick = () => {
+      const val = ($('ml-input').value || '').trim().toUpperCase();
+      if (val === target) {
+        const rew = rewardLevel(level.level, 3, 3);
+        $('ml-msg').innerHTML = `<p style="color:#4ade80">🎉 Completed! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
+      } else {
+        window.playSfx('bad');
+        $('ml-msg').innerHTML = `<p style="color:#fbbf24">Check your spelling and try again.</p>`;
+      }
+    };
+  }
+
+  window.addEventListener('load', () => {
+    injectStyles();
+    if (window.refreshDashboard) window.refreshDashboard();
+  });
 })();

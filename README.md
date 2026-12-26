@@ -1,20 +1,27 @@
-# Crazy Kitchen & Word Quest (Two-Game Mobile App)
+# Crazy Kitchen + Word Quest (Upgraded)
 
-## Project Structure
-- `index.html` — Main app dashboard + navigation shell
-- `styles.css` — Responsive mobile UI & animations
-- `app.js` — Shared profile, XP, coins, daily streak, rewards, settings & `localStorage` saving
-- `word-quest-data.js` — **100 unique, populated Word Quest levels** across 10 chapters
-- `word-quest.js` — Full Word Quest game engine (MCQ, meanings, antonyms, synonyms, spelling, missing letters, word scramble, sentence builder, riddles, mixed champion, hints, review wrong answers, endless mode)
-- `crazy-kitchen/index.html` — Isolated folder for your existing **Crazy Kitchen 3D** project
+Hosted target: `https://vamsiakuthota-create.github.io/crazy-word-kit-quest/`
 
-## Integrating Your Existing Crazy Kitchen 3D Game
-1. Copy your existing Crazy Kitchen 3D `index.html` and all of its assets/scripts into the `crazy-kitchen/` folder.
-2. Do not modify any Word Quest files. Because Crazy Kitchen loads in its own isolated container (`iframe`), there is zero CSS or JS interference.
+## What Changed
+- **`index.html`**: Unified dashboard, preserved `./crazy-kitchen/index.html` iframe, and clean script loading (`?v=7`).
+- **`styles.css`**: Added mobile-first, touch-friendly styling, cards, modals, and confetti animations.
+- **`app.js`**: Added persistent `localStorage` state (`CK_WQ_APP_STATE_V1`), daily rewards, streaks, achievements, WebAudio sound effects with mute toggle, and settings modal.
+- **`word-quest-data.js`**: Expanded vocabulary bank with meanings, example sentences, synonyms, opposites, 14 themed chapters, and 365 deterministic daily levels.
+- **`word-quest.js`**: Replaced MCQ-only flow with **6 interactive mini-games** (Crossword, Word Search with pointer/touch drag, Word Connect, Word Scramble, Picture Quiz, and Missing Letters) plus anti-farming level rewards.
 
-## Deploying to GitHub Pages
-1. Create a new repository on GitHub (e.g. `crazy-kitchen-word-quest`).
-2. Upload all files from this folder to the root of the repository.
-3. Go to **Settings → Pages**.
-4. Under **Source**, choose **Deploy from a branch**, select `main` and `/ (root)`, then click **Save**.
-5. Wait 1–2 minutes and open the published `https://<your-username>.github.io/<repo-name>/` URL on your Android phone or desktop.
+## Upload to GitHub from Android
+1. Extract the ZIP on your Android phone.
+2. Open **GitHub** in your mobile browser and go to `vamsiakuthota-create/crazy-word-kit-quest`.
+3. **Keep your existing `crazy-kitchen/` folder untouched.**
+4. Tap **Add file → Upload files** (or replace existing root files):
+   - `index.html`
+   - `styles.css`
+   - `app.js`
+   - `word-quest-data.js`
+   - `word-quest.js`
+5. Commit to `main` and hard-refresh / open an incognito tab on GitHub Pages.
+
+## Testing & Limitations Notes
+- Static syntax/structure checks were verified during packaging.
+- Because the sandbox cannot execute a live headless browser against your external `crazy-kitchen/` assets, runtime end-to-end touch/iframe verification should be completed on your Android device after upload.
+- In `word-quest.js`, the Word Search board uses a fixed 7×7 placement for the first two level words; multi-word diagonal packing can be expanded in a future pass.
