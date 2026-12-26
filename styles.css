@@ -192,7 +192,9 @@ body::before {
     radial-gradient(520px 320px at 12% 14%, rgba(34, 211, 238, 0.12), transparent 70%),
     radial-gradient(560px 360px at 88% 18%, rgba(139, 92, 246, 0.14), transparent 72%);
 }
-.view, .modal-backdrop { position: relative; z-index: 1; }
+.view { position: relative; z-index: 1; }
+.modal-backdrop { position: fixed; z-index: 100; }
+.topbar, .sub-topbar { position: sticky; top: 0; z-index: 30; pointer-events: auto; }
 .game-card { transition: transform 0.2s ease, box-shadow 0.22s ease, border-color 0.22s ease; }
 .game-card:hover { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(34, 211, 238, 0.28); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }

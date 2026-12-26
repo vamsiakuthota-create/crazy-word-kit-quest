@@ -371,10 +371,19 @@
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal-backdrop').classList.contains('open')) closeModal(); });
   }
 
-  window.addEventListener('DOMContentLoaded', () => {
+  function initApp() {
+    if (window.__wqAppInited) return;
+    window.__wqAppInited = true;
     bindEvents();
+    if ($('btn-avatar')) $('btn-avatar').onclick = window.openAvatarModal;
+    if ($('btn-avatar-edit')) $('btn-avatar-edit').onclick = window.openAvatarModal;
     window.refreshDashboard();
-  });
+  }
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initApp);
+  } else {
+    initApp();
+  }
 
   // IndexedDB local-first avatar storage (never bloats localStorage)
   const AVATAR_DB = 'CK_WQ_AVATAR_DB';
@@ -551,13 +560,24 @@
     window.refreshAvatars();
   };
 
-  const prevDomReady = window.onload;
-  window.addEventListener('DOMContentLoaded', async () => {
+  async function initAvatar() {
     if ($('btn-avatar')) $('btn-avatar').onclick = window.openAvatarModal;
     if ($('btn-avatar-edit')) $('btn-avatar-edit').onclick = window.openAvatarModal;
     avatarCache = await loadAvatarFromDb();
     window.refreshAvatars();
+  }
+  // Event delegation fallback so Avatar buttons always work
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('#btn-avatar, #btn-avatar-edit') : null;
+    if (t && typeof window.openAvatarModal === 'function') {
+      e.preventDefault();
+      window.openAvatarModal();
+    }
   });
-  void prevDomReady;
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initAvatar);
+  } else {
+    initAvatar();
+  }
 
 })();

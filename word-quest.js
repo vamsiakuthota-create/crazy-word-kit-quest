@@ -340,11 +340,14 @@
   }
 
   function runWordHunter(stage, lvl, finishLevel) {
-    const targets = [lvl.words[0].word.slice(0, 5), lvl.words[1].word.slice(0, 5)];
+    const rawTargets = [lvl.words[0].word.slice(0, 5), lvl.words[1].word.slice(0, 5)];
+    const targets = Array.from(new Set(rawTargets));
     const size = 8;
     const board = Array.from({ length: size }, () => Array.from({ length: size }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))));
     for (let i = 0; i < targets[0].length; i++) board[1][i + 1] = targets[0][i];
-    for (let i = 0; i < targets[1].length; i++) board[i + 1][0] = targets[1][i];
+    if (targets[1]) {
+      for (let i = 0; i < targets[1].length; i++) board[i + 1][0] = targets[1][i];
+    }
     const found = new Set();
 
     stage.innerHTML = `
@@ -367,9 +370,15 @@
         const sp = stage.querySelector(`[data-t="${match}"]`);
         if (sp) sp.style.textDecoration = 'line-through';
         window.playSfx('ok');
-        if (found.size === targets.length) {
+        const remCount = targets.length - found.size;
+        if (remCount > 0) {
+          $('wh-msg').innerHTML = `<div class="feedback-banner feedback-ok">Found ${esc(match)}! ${remCount} word${remCount === 1 ? '' : 's'} left.</div>`;
+        } else {
           window.recordVocabOutcome(lvl.words[0].word, true);
-          finishLevel(lvl, 3, targets.length);
+          $('wh-msg').innerHTML = `<div class="feedback-banner feedback-ok">All words found! Clearing level…</div>`;
+          clearSel();
+          setTimeout(() => finishLevel(lvl, 3, targets.length), 120);
+          return;
         }
       }
       clearSel();
@@ -410,9 +419,11 @@
     };
     grid.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     cleanupFn = () => {
       grid.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
     };
   }
 
@@ -649,5 +660,13 @@
     prevRenderHome();
     if ($('btn-photo-detective')) $('btn-photo-detective').onclick = window.openPhotoDetectiveModal;
   };
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('#btn-photo-detective') : null;
+    if (t && typeof window.openPhotoDetectiveModal === 'function') {
+      e.preventDefault();
+      window.openPhotoDetectiveModal();
+    }
+  });
+  if ($('btn-photo-detective')) $('btn-photo-detective').onclick = window.openPhotoDetectiveModal;
 
 })();
