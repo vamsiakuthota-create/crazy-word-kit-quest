@@ -39,7 +39,9 @@
       .wq-banner h2 { margin:0 0 6px; font-size:1.45rem; }
       .wq-actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
       .wq-mode-strip { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:18px; }
-      .wq-mode-btn { background:rgba(23,37,84,0.92); border:1px solid rgba(255,255,255,0.2); border-radius:16px; padding:12px; color:#fff; text-align:left; cursor:pointer; }
+      .wq-mode-btn { position:relative; z-index:2; pointer-events:auto; touch-action:manipulation; user-select:none; background:rgba(23,37,84,0.92); border:2px solid rgba(255,255,255,0.22); border-radius:16px; padding:13px; color:#fff; text-align:left; cursor:pointer; transition:transform 0.12s ease, border-color 0.15s ease; }
+      .wq-mode-btn:active { transform:scale(0.97); }
+      .wq-mode-btn > * { pointer-events:none; }
       .wq-mode-btn.active { border-color:#fde047; box-shadow:0 0 0 2px rgba(253,224,71,0.35); }
       .wq-chapters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
       .wq-ch-card { background:rgba(23,37,84,0.9); border:1px solid var(--c,#38bdf8); border-top:4px solid var(--c,#38bdf8); border-radius:16px; padding:14px; color:#fff; text-align:left; cursor:pointer; }
@@ -128,7 +130,15 @@
     $('wq-daily-btn').onclick = () => openLevel(window.WQ_LEVELS[dailyIdx], currentMode);
     $('wq-continue-btn').onclick = () => openLevel(window.WQ_LEVELS[Math.min(365, s.unlockedLevel || 1) - 1], currentMode);
     box.querySelectorAll('.wq-mode-btn').forEach((btn) => {
-      btn.onclick = () => { currentMode = btn.dataset.mode; window.renderWQChapters(); };
+      const handler = (e) => {
+        if (e) e.stopPropagation();
+        const chosen = btn.getAttribute('data-mode');
+        if (!chosen) return;
+        currentMode = chosen;
+        const lvlIdx = Math.max(0, Math.min(364, (s.unlockedLevel || 1) - 1));
+        openLevel(window.WQ_LEVELS[lvlIdx], currentMode);
+      };
+      btn.addEventListener('click', handler);
     });
     box.querySelectorAll('.wq-ch-card').forEach((btn) => {
       btn.onclick = () => renderChapterLevels(+btn.dataset.ch);
@@ -308,7 +318,8 @@
       cell.addEventListener('pointerenter', () => { if (dragging && !selected.includes(cell)) { cell.classList.add('sel'); selected.push(cell); } });
       grid.appendChild(cell);
     }));
-    window.addEventListener('pointerup', () => { if (dragging) { dragging = false; commitSel(); } }, { once: true });
+    const onWsUp = () => { if (dragging) { dragging = false; commitSel(); } };
+    window.addEventListener('pointerup', onWsUp);
   }
 
   // C. WORD CONNECT
