@@ -1,75 +1,105 @@
 (function () {
   'use strict';
   const BANK = [
-    { word:'APPLE', emoji:'🍎', theme:'Food and Fruits', meaning:'A crisp, sweet fruit that grows on trees.', example:'She packed a red apple for lunch.', synonym:'POME', opposite:'NONE' },
-    { word:'BRAVE', emoji:'🦁', theme:'Emotions and Feelings', meaning:'Ready to face danger or difficulty without giving up.', example:'The brave cub crossed the stream.', synonym:'BOLD', opposite:'TIMID' },
-    { word:'CALM', emoji:'🧘', theme:'Emotions and Feelings', meaning:'Peaceful, quiet, and not worried.', example:'Take a deep breath and stay calm.', synonym:'SERENE', opposite:'ANXIOUS' },
-    { word:'OCEAN', emoji:'🌊', theme:'Nature and Environment', meaning:'A huge body of salt water covering much of Earth.', example:'Dolphins leaped across the ocean waves.', synonym:'SEA', opposite:'DESERT' },
-    { word:'SOLAR', emoji:'☀️', theme:'Science and Technology', meaning:'Relating to or powered by the sun.', example:'Solar panels charge the village lights.', synonym:'SUNLIT', opposite:'LUNAR' },
-    { word:'SWIFT', emoji:'🐆', theme:'Animals and Birds', meaning:'Moving very fast with ease.', example:'A swift falcon dove from the cliff.', synonym:'RAPID', opposite:'SLOW' },
-    { word:'BRIGHT', emoji:'💡', theme:'Colours and Shapes', meaning:'Full of light, vivid, or clever.', example:'The bright lamp lit the study desk.', synonym:'RADIANT', opposite:'DULL' },
-    { word:'BRIDGE', emoji:'🌉', theme:'Travel and Places', meaning:'A structure built over water or a valley to cross.', example:'We walked across the bridge at sunset.', synonym:'SPAN', opposite:'GAP' },
-    { word:'HEART', emoji:'❤️', theme:'Human Body', meaning:'The organ that pumps blood through the body.', example:'Exercise keeps a healthy heart strong.', synonym:'CORE', opposite:'EXTERIOR' },
-    { word:'WHISPER', emoji:'🤫', theme:'Actions and Verbs', meaning:'To speak very softly so others cannot easily hear.', example:'Please whisper inside the library.', synonym:'MURMUR', opposite:'SHOUT' },
-    { word:'ANCIENT', emoji:'🏛️', theme:'Travel and Places', meaning:'Very old; belonging to long ago.', example:'Tourists explored the ancient temple.', synonym:'OLDEN', opposite:'MODERN' },
-    { word:'FRAGILE', emoji:'🥚', theme:'Everyday English', meaning:'Easily broken or damaged.', example:'Handle the fragile teacup with care.', synonym:'DELICATE', opposite:'STURDY' },
-    { word:'GARDEN', emoji:'🌻', theme:'Nature and Environment', meaning:'A plot of ground where flowers or vegetables grow.', example:'Bees buzzed around the sunny garden.', synonym:'ORCHARD', opposite:'WASTELAND' },
-    { word:'COMPASS', emoji:'🧭', theme:'Travel and Places', meaning:'An instrument that shows magnetic north.', example:'Hikers checked their compass on the trail.', synonym:'GUIDE', opposite:'DRIFT' },
-    { word:'ORBIT', emoji:'🪐', theme:'Science and Technology', meaning:'The curved path of a planet around a star.', example:'Earth completes one orbit every year.', synonym:'PATH', opposite:'DEPART' },
-    { word:'HONEST', emoji:'🤝', theme:'Opposite Words', meaning:'Truthful, fair, and trustworthy.', example:'An honest answer builds friendship.', synonym:'CANDID', opposite:'DISHONEST' },
-    { word:'GIANT', emoji:'🦕', theme:'Opposite Words', meaning:'Extremely large in size or power.', example:'The redwood is a giant tree.', synonym:'MASSIVE', opposite:'TINY' },
-    { word:'CRAFT', emoji:'🛠️', theme:'Actions and Verbs', meaning:'To make something skillfully by hand.', example:'They craft wooden toys in winter.', synonym:'FORGE', opposite:'RUIN' },
-    { word:'EAGLE', emoji:'🦅', theme:'Animals and Birds', meaning:'A large bird of prey with sharp eyesight.', example:'An eagle soared above the canyon.', synonym:'RAPTOR', opposite:'MOLE' },
-    { word:'MANGO', emoji:'🥭', theme:'Food and Fruits', meaning:'A juicy tropical stone fruit.', example:'Summer tastes sweeter with ripe mango.', synonym:'NECTAR', opposite:'BITTER' },
-    { word:'PRISM', emoji:'🔺', theme:'Colours and Shapes', meaning:'A glass shape that splits light into colours.', example:'The prism cast a rainbow on the wall.', synonym:'CRYSTAL', opposite:'BLOCK' },
-    { word:'LUCID', emoji:'💎', theme:'Advanced Vocabulary', meaning:'Clear and easy to understand.', example:'Her lucid notes helped the whole class.', synonym:'CLEAR', opposite:'VAGUE' },
-    { word:'FRUGAL', emoji:'🐷', theme:'Synonyms', meaning:'Careful and wise about spending money.', example:'A frugal habit helps you save early.', synonym:'THRIFTY', opposite:'WASTEFUL' },
-    { word:'HOMONYM', emoji:'🔤', theme:'Similar-Sounding Words', meaning:'A word spelled or pronounced like another with different meaning.', example:'Bark of a tree and bark of a dog are homonyms.', synonym:'TWINWORD', opposite:'UNIQUE' }
+    { word:'APPLE', emoji:'🍎', meaning:'A crisp, sweet fruit that grows on trees.', example:'She packed a red apple for lunch.', synonym:'POME', opposite:'NONE' },
+    { word:'BREAD', emoji:'🍞', meaning:'A baked food made from flour and water.', example:'Fresh bread smelled warm in the kitchen.', synonym:'LOAF', opposite:'CRUMB' },
+    { word:'WATER', emoji:'💧', meaning:'A clear liquid needed for all life.', example:'Drink clean water after playing.', synonym:'AQUA', opposite:'DROUGHT' },
+    { word:'CLOUD', emoji:'☁️', meaning:'A visible mass of tiny water drops in the sky.', example:'A white cloud drifted over the hill.', synonym:'MIST', opposite:'CLEAR' },
+    { word:'SMILE', emoji:'😊', meaning:'A happy curved expression on your face.', example:'Her bright smile cheered up the room.', synonym:'GRIN', opposite:'FROWN' },
+    { word:'HOUSE', emoji:'🏠', meaning:'A building where people live.', example:'Our house has a small mango tree.', synonym:'HOME', opposite:'OUTDOORS' },
+    { word:'PLANT', emoji:'🌱', meaning:'A living thing that grows in soil.', example:'Water the young plant every morning.', synonym:'SPROUT', opposite:'WITHER' },
+    { word:'LIGHT', emoji:'💡', meaning:'Brightness that lets us see things.', example:'Open the curtain to let in light.', synonym:'GLOW', opposite:'DARK' },
+    { word:'RIVER', emoji:'🏞️', meaning:'A large natural stream of flowing water.', example:'Boats crossed the calm river.', synonym:'STREAM', opposite:'DESERT' },
+    { word:'MUSIC', emoji:'🎵', meaning:'Pleasant sounds arranged in rhythm.', example:'Soft music filled the evening.', synonym:'MELODY', opposite:'SILENCE' },
+    { word:'BRAVE', emoji:'🦁', meaning:'Ready to face fear or difficulty.', example:'The brave cub crossed the stream.', synonym:'BOLD', opposite:'TIMID' },
+    { word:'CALM', emoji:'🧘', meaning:'Peaceful, quiet, and not worried.', example:'Take a deep breath and stay calm.', synonym:'SERENE', opposite:'ANXIOUS' },
+    { word:'SWIFT', emoji:'🐆', meaning:'Moving very fast with ease.', example:'A swift falcon dove from the cliff.', synonym:'RAPID', opposite:'SLOW' },
+    { word:'BRIGHT', emoji:'✨', meaning:'Full of light, vivid, or clever.', example:'The bright lamp lit the study desk.', synonym:'RADIANT', opposite:'DULL' },
+    { word:'HONEST', emoji:'🤝', meaning:'Truthful, fair, and trustworthy.', example:'An honest answer builds friendship.', synonym:'CANDID', opposite:'FALSE' },
+    { word:'GIANT', emoji:'🦕', meaning:'Extremely large in size or power.', example:'The redwood is a giant tree.', synonym:'MASSIVE', opposite:'TINY' },
+    { word:'EAGLE', emoji:'🦅', meaning:'A large bird of prey with sharp eyesight.', example:'An eagle soared above the canyon.', synonym:'RAPTOR', opposite:'MOLE' },
+    { word:'MANGO', emoji:'🥭', meaning:'A juicy tropical stone fruit.', example:'Summer tastes sweeter with ripe mango.', synonym:'FRUIT', opposite:'BITTER' },
+    { word:'OCEAN', emoji:'🌊', meaning:'A huge body of salt water.', example:'Dolphins leaped across the ocean waves.', synonym:'SEA', opposite:'LAND' },
+    { word:'SOLAR', emoji:'☀️', meaning:'Relating to or powered by the sun.', example:'Solar panels charge the village lights.', synonym:'SUNLIT', opposite:'LUNAR' },
+    { word:'HEART', emoji:'❤️', meaning:'The organ that pumps blood.', example:'Exercise keeps a healthy heart strong.', synonym:'CORE', opposite:'SHELL' },
+    { word:'PRISM', emoji:'🔺', meaning:'A shape that splits light into colours.', example:'The prism cast a rainbow on the wall.', synonym:'CRYSTAL', opposite:'BLOCK' },
+    { word:'ORBIT', emoji:'🪐', meaning:'The curved path of a planet around a star.', example:'Earth completes one orbit every year.', synonym:'PATH', opposite:'DRIFT' },
+    { word:'CRAFT', emoji:'🛠️', meaning:'To make something skillfully by hand.', example:'They craft wooden toys in winter.', synonym:'FORGE', opposite:'RUIN' },
+    { word:'BRIDGE', emoji:'🌉', meaning:'A structure built to cross water or valleys.', example:'We walked across the bridge at sunset.', synonym:'SPAN', opposite:'GAP' },
+    { word:'GARDEN', emoji:'🌻', meaning:'A plot where flowers or vegetables grow.', example:'Bees buzzed around the sunny garden.', synonym:'YARD', opposite:'WASTE' },
+    { word:'LUCID', emoji:'💎', meaning:'Clear and easy to understand.', example:'Her lucid notes helped the whole class.', synonym:'CLEAR', opposite:'VAGUE' },
+    { word:'FRUGAL', emoji:'🐷', meaning:'Careful and wise about spending money.', example:'A frugal habit helps you save early.', synonym:'THRIFTY', opposite:'WASTEFUL' },
+    { word:'VIVID', emoji:'🎨', meaning:'Producing strong, clear images in the mind.', example:'She painted a vivid sunset.', synonym:'BRIGHT', opposite:'FAINT' },
+    { word:'SCARCE', emoji:'🏜️', meaning:'In short supply; hard to find.', example:'Fresh water was scarce in the desert.', synonym:'RARE', opposite:'ABUNDANT' },
+    { word:'AGILE', emoji:'🤸', meaning:'Able to move quickly and easily.', example:'The agile cat jumped onto the wall.', synonym:'NIMBLE', opposite:'CLUMSY' },
+    { word:'CANDID', emoji:'💬', meaning:'Truthful and straightforward.', example:'She gave a candid reply to the question.', synonym:'FRANK', opposite:'EVASIVE' },
+    { word:'POLITE', emoji:'🙏', meaning:'Showing good manners and respect.', example:'It is polite to say thank you.', synonym:'COURTEOUS', opposite:'RUDE' },
+    { word:'GENTLE', emoji:'🕊️', meaning:'Mild, kind, and careful.', example:'Use a gentle touch with the kitten.', synonym:'SOFT', opposite:'ROUGH' },
+    { word:'STURDY', emoji:'🛡️', meaning:'Strongly and solidly built.', example:'We need a sturdy table for books.', synonym:'SOLID', opposite:'FRAGILE' },
+    { word:'NOBLE', emoji:'👑', meaning:'Having fine personal qualities.', example:'Helping others is a noble act.', synonym:'WORTHY', opposite:'MEAN' },
+    { word:'WISDOM', emoji:'🦉', meaning:'Deep understanding and good judgement.', example:'Elders share wisdom through stories.', synonym:'INSIGHT', opposite:'FOLLY' },
+    { word:'THRIVE', emoji:'🌳', meaning:'To grow or develop very well.', example:'Flowers thrive in rich soil.', synonym:'PROSPER', opposite:'FAIL' },
+    { word:'RESCUE', emoji:'🚒', meaning:'To save someone from danger.', example:'Firefighters rescue trapped animals.', synonym:'SAVE', opposite:'ABANDON' },
+    { word:'EXPLORE', emoji:'🧭', meaning:'To travel through an area to learn about it.', example:'We explore the forest trail.', synonym:'DISCOVER', opposite:'IGNORE' }
   ];
 
-  const THEMES = [
-    'Everyday English', 'Animals and Birds', 'Food and Fruits', 'Colours and Shapes',
-    'Nature and Environment', 'Human Body', 'Emotions and Feelings', 'Actions and Verbs',
-    'Opposite Words', 'Synonyms', 'Similar-Sounding Words', 'Science and Technology',
-    'Travel and Places', 'Advanced Vocabulary'
+  const CHAPTERS = [
+    { id: 1, name: 'Basic Vocabulary', range: [1, 50], icon: '🌱', color: '#22c55e', desc: 'Levels 1–50: Everyday starter words.' },
+    { id: 2, name: 'Everyday English', range: [51, 100], icon: '💬', color: '#06b6d4', desc: 'Levels 51–100: Practical daily words.' },
+    { id: 3, name: 'Synonyms', range: [101, 150], icon: '🔗', color: '#3b82f6', desc: 'Levels 101–150: Words with similar meanings.' },
+    { id: 4, name: 'Opposite Words', range: [151, 200], icon: '⚖️', color: '#ec4899', desc: 'Levels 151–200: Antonyms and contrasts.' },
+    { id: 5, name: 'Intermediate Words', range: [201, 250], icon: '📘', color: '#8b5cf6', desc: 'Levels 201–250: Building stronger fluency.' },
+    { id: 6, name: 'Advanced Vocabulary', range: [251, 300], icon: '🎓', color: '#f59e0b', desc: 'Levels 251–300: Richer expressive terms.' },
+    { id: 7, name: 'Mixed Puzzles', range: [301, 350], icon: '🧩', color: '#14b8a6', desc: 'Levels 301–350: Multi-mode challenges.' },
+    { id: 8, name: 'Master Challenges', range: [351, 365], icon: '🏆', color: '#eab308', desc: 'Levels 351–365: Grand finale mastery.' }
   ];
 
   const MODES = ['crossword', 'search', 'connect', 'scramble', 'picture', 'missing'];
 
-  function seededRand(seed) {
-    let x = (seed * 1664525 + 1013904223) >>> 0;
-    return () => {
-      x = (x * 1664525 + 1013904223) >>> 0;
-      return x / 4294967296;
-    };
+  function chapterFor(level) {
+    for (const ch of CHAPTERS) {
+      if (level >= ch.range[0] && level <= ch.range[1]) return ch.id;
+    }
+    return 8;
   }
 
-  window.WQ_THEMES = THEMES;
-  window.WQ_MODES = MODES;
-  window.WQ_BANK = BANK;
+  function pickIntersectingPair(idx) {
+    // Guarantees the two crossword words actually share a letter at (0,0) OR intersect cleanly!
+    const a = BANK[idx % BANK.length];
+    let b = BANK[(idx + 1) % BANK.length];
+    for (let offset = 1; offset < BANK.length; offset++) {
+      const cand = BANK[(idx + offset) % BANK.length];
+      if (cand.word !== a.word && cand.word[0] === a.word[0]) {
+        b = cand;
+        break;
+      }
+      if (cand.word !== a.word && cand.word.split('').some((ch) => a.word.includes(ch))) {
+        b = cand;
+      }
+    }
+    return [a, b];
+  }
 
-  window.WQ_CHAPTERS = Array.from({ length: 14 }, (_, i) => ({
-    id: i + 1,
-    name: THEMES[i],
-    icon: ['💬','🐾','🥭','🎨','🌿','🫀','😊','⚡','⚖️','🔗','🔊','🔬','🧭','🎓'][i],
-    color: ['#ff6b9d','#f59e0b','#22c55e','#06b6d4','#10b981','#ef4444','#a855f7','#3b82f6','#ec4899','#14b8a6','#eab308','#6366f1','#f97316','#8b5cf6'][i],
-    desc: 'Daily themed puzzles in ' + THEMES[i] + '.'
-  }));
+  window.WQ_BANK = BANK;
+  window.WQ_CHAPTERS = CHAPTERS;
+  window.WQ_MODES = MODES;
 
   window.WQ_LEVELS = Array.from({ length: 365 }, (_, idx) => {
     const level = idx + 1;
-    const chapter = (idx % 14) + 1;
-    const diff = level <= 60 ? 'Easy' : (level <= 220 ? 'Medium' : 'Hard');
-    const rand = seededRand(level * 7919);
-    const words = [];
-    for (let k = 0; k < 5; k++) {
-      const entry = BANK[(idx * 3 + k * 7 + Math.floor(rand() * BANK.length)) % BANK.length];
-      words.push(entry);
-    }
+    const chId = chapterFor(level);
+    const diff = level <= 100 ? 'Easy' : (level <= 250 ? 'Medium' : 'Hard');
+    const [w1, w2] = pickIntersectingPair(idx);
+    const words = [
+      w1,
+      w2,
+      BANK[(idx + 5) % BANK.length],
+      BANK[(idx + 11) % BANK.length],
+      BANK[(idx + 17) % BANK.length]
+    ];
     return {
       level,
-      chapter,
-      title: 'Day ' + level + ' • ' + THEMES[chapter - 1],
+      chapter: chId,
+      title: 'Day ' + level + ' • ' + CHAPTERS[chId - 1].name,
       difficulty: diff,
       primaryMode: MODES[idx % MODES.length],
       words

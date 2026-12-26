@@ -5,15 +5,14 @@
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
   const MODE_META = [
-    { id: 'crossword', icon: '✍️', name: 'Crossword', desc: 'Intersecting grid + Across/Down clues' },
-    { id: 'search', icon: '🔎', name: 'Word Search', desc: 'Drag or tap to find hidden words' },
-    { id: 'connect', icon: '⭕', name: 'Word Connect', desc: 'Link letter tiles for words & bonuses' },
-    { id: 'scramble', icon: '🔀', name: 'Word Scramble', desc: 'Unjumble letters with hints & lives' },
-    { id: 'picture', icon: '🖼️', name: 'Picture Quiz', desc: 'Emoji clue + letter tile spelling' },
-    { id: 'missing', icon: '🕳️', name: 'Missing Letters', desc: 'Fill blanks using clues & antonyms' }
+    { id: 'crossword', icon: '✍️', name: 'Crossword', desc: 'Intersecting grid & clues' },
+    { id: 'search', icon: '🔎', name: 'Word Search', desc: 'Touch drag H/V/diagonal' },
+    { id: 'connect', icon: '⭕', name: 'Word Connect', desc: 'Link tiles for valid words' },
+    { id: 'scramble', icon: '🔀', name: 'Word Scramble', desc: 'Unjumble with hints' },
+    { id: 'picture', icon: '🖼️', name: 'Picture Quiz', desc: 'Emoji clue + spelling' },
+    { id: 'missing', icon: '🕳️', name: 'Missing Letters', desc: 'Fill blanks from clues' }
   ];
 
-  let currentLevel = null;
   let currentMode = 'crossword';
   let timerId = null;
 
@@ -25,11 +24,6 @@
     return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
   }
 
-  function todayKey() {
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  }
-
   function injectStyles() {
     if ($('wq-modes-style')) return;
     const style = document.createElement('style');
@@ -38,32 +32,34 @@
       .wq-banner { background: linear-gradient(135deg,#ec4899,#8b5cf6 55%,#06b6d4); border-radius:22px; padding:18px; color:#fff; margin-bottom:14px; }
       .wq-banner h2 { margin:0 0 6px; font-size:1.45rem; }
       .wq-actions { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
-      .wq-mode-strip { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:18px; }
+      .wq-mode-strip { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; margin-bottom:18px; }
       .wq-mode-btn { position:relative; z-index:2; pointer-events:auto; touch-action:manipulation; user-select:none; background:rgba(23,37,84,0.92); border:2px solid rgba(255,255,255,0.22); border-radius:16px; padding:13px; color:#fff; text-align:left; cursor:pointer; transition:transform 0.12s ease, border-color 0.15s ease; }
       .wq-mode-btn:active { transform:scale(0.97); }
       .wq-mode-btn > * { pointer-events:none; }
       .wq-mode-btn.active { border-color:#fde047; box-shadow:0 0 0 2px rgba(253,224,71,0.35); }
       .wq-chapters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:12px; }
       .wq-ch-card { background:rgba(23,37,84,0.9); border:1px solid var(--c,#38bdf8); border-top:4px solid var(--c,#38bdf8); border-radius:16px; padding:14px; color:#fff; text-align:left; cursor:pointer; }
-      .wq-levels { display:grid; grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:9px; margin-top:12px; }
-      .wq-lvl { border:2px solid #38bdf8; background:#172554; color:#fff; border-radius:13px; padding:10px 6px; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; }
+      .wq-levels { display:grid; grid-template-columns:repeat(auto-fill,minmax(78px,1fr)); gap:8px; margin-top:12px; }
+      .wq-lvl { border:2px solid #38bdf8; background:#172554; color:#fff; border-radius:13px; padding:10px 4px; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; }
       .wq-lvl.done { border-color:#4ade80; }
       .wq-lvl.locked { opacity:0.35; cursor:not-allowed; }
-      .wq-arena { background:rgba(15,23,42,0.92); border:1px solid rgba(255,255,255,0.18); border-radius:22px; padding:16px; }
+      .wq-arena { background:rgba(15,23,42,0.94); border:1px solid rgba(255,255,255,0.18); border-radius:22px; padding:16px; }
       .wq-arena-top { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
-      .cw-grid { display:inline-grid; gap:4px; margin:10px 0; }
-      .cw-cell { width:40px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:#1e293b; color:#fff; font-weight:900; font-size:1.05rem; text-align:center; text-transform:uppercase; }
+      .cw-wrap { overflow-x:auto; text-align:center; margin:10px 0; }
+      .cw-grid { display:inline-grid; gap:4px; }
+      .cw-cell { width:40px; height:40px; border-radius:8px; border:1px solid rgba(255,255,255,0.28); background:#1e293b; color:#fff; font-weight:900; font-size:1.05rem; text-align:center; text-transform:uppercase; }
       .cw-cell.block { background:transparent; border-color:transparent; pointer-events:none; }
       .cw-cell.active-word { border-color:#fde047; background:#312e81; }
       .cw-cell.ok { background:#166534; border-color:#86efac; }
-      .ws-grid { display:grid; grid-template-columns:repeat(7, minmax(38px, 1fr)); gap:5px; max-width:340px; margin:12px auto; touch-action:none; user-select:none; }
-      .ws-cell { aspect-ratio:1; border-radius:10px; border:1px solid rgba(255,255,255,0.22); background:#1e293b; color:#fff; font-weight:900; font-size:1.05rem; display:grid; place-items:center; cursor:pointer; }
+      .cw-cell.bad { background:#991b1b; border-color:#fca5a5; }
+      .ws-grid { display:grid; grid-template-columns:repeat(8, minmax(34px, 1fr)); gap:4px; max-width:340px; margin:12px auto; touch-action:none; user-select:none; }
+      .ws-cell { aspect-ratio:1; border-radius:9px; border:1px solid rgba(255,255,255,0.22); background:#1e293b; color:#fff; font-weight:900; font-size:0.95rem; display:grid; place-items:center; cursor:pointer; }
       .ws-cell.sel { background:#0284c7; border-color:#7dd3fc; }
       .ws-cell.found { background:#15803d; border-color:#86efac; }
       .tile-row { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:12px 0; }
-      .letter-tile { min-width:48px; height:48px; border-radius:12px; border:2px solid #93c5fd; background:#1e3a8a; color:#fff; font-weight:900; font-size:1.15rem; cursor:pointer; touch-action:manipulation; }
+      .letter-tile { min-width:46px; height:46px; border-radius:12px; border:2px solid #93c5fd; background:#1e3a8a; color:#fff; font-weight:900; font-size:1.1rem; cursor:pointer; touch-action:manipulation; }
       .letter-tile.used { opacity:0.35; }
-      .vocab-card { margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(30,41,59,0.9); border-left:4px solid #38bdf8; }
+      .vocab-card { margin-top:14px; padding:12px 14px; border-radius:14px; background:rgba(30,41,59,0.92); border-left:4px solid #38bdf8; }
       @media (max-width:520px) { .cw-cell { width:34px; height:34px; font-size:0.95rem; } }
     `;
     document.head.appendChild(style);
@@ -95,7 +91,7 @@
   function renderVocabBox(entry) {
     return `<div class="vocab-card">
       <div><strong>${esc(entry.emoji)} ${esc(entry.word)}</strong> — ${esc(entry.meaning)}</div>
-      <div style="font-size:0.88rem;color:#cbd5e1;margin-top:4px">Example: <em>${esc(entry.example)}</em></div>
+      <div style="font-size:0.86rem;color:#cbd5e1;margin-top:4px">Example: <em>${esc(entry.example)}</em></div>
       <div style="font-size:0.82rem;color:#93c5fd;margin-top:4px">Synonym: ${esc(entry.synonym)} • Opposite: ${esc(entry.opposite)}</div>
     </div>`;
   }
@@ -109,7 +105,7 @@
     const box = $('wq-container');
     box.innerHTML = `
       <section class="wq-banner">
-        <h2>365 Days • 6 Real Word Puzzle Modes</h2>
+        <h2>365 Days • 6 Playable Puzzle Modes</h2>
         <p>Completed: <strong>${done} / 365</strong> • Unlocked up to Day <strong>${s.unlockedLevel || 1}</strong></p>
       </section>
       <div class="wq-actions">
@@ -123,22 +119,21 @@
         ${window.WQ_CHAPTERS.map((ch) => {
           const levels = window.WQ_LEVELS.filter((l) => l.chapter === ch.id);
           const cleared = levels.filter((l) => (s.levelStars[l.level] || 0) > 0).length;
-          return `<button class="wq-ch-card" data-ch="${ch.id}" style="--c:${ch.color}"><div>${ch.icon} <strong>${esc(ch.name)}</strong></div><small style="color:#cbd5e1">${cleared} / ${levels.length} days</small></button>`;
+          return `<button class="wq-ch-card" data-ch="${ch.id}" style="--c:${ch.color}"><div>${ch.icon} <strong>${esc(ch.name)}</strong></div><small style="color:#cbd5e1">${cleared} / ${levels.length} levels</small></button>`;
         }).join('')}
       </div>
     `;
     $('wq-daily-btn').onclick = () => openLevel(window.WQ_LEVELS[dailyIdx], currentMode);
     $('wq-continue-btn').onclick = () => openLevel(window.WQ_LEVELS[Math.min(365, s.unlockedLevel || 1) - 1], currentMode);
     box.querySelectorAll('.wq-mode-btn').forEach((btn) => {
-      const handler = (e) => {
-        if (e) e.stopPropagation();
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
         const chosen = btn.getAttribute('data-mode');
         if (!chosen) return;
         currentMode = chosen;
         const lvlIdx = Math.max(0, Math.min(364, (s.unlockedLevel || 1) - 1));
         openLevel(window.WQ_LEVELS[lvlIdx], currentMode);
-      };
-      btn.addEventListener('click', handler);
+      });
     });
     box.querySelectorAll('.wq-ch-card').forEach((btn) => {
       btn.onclick = () => renderChapterLevels(+btn.dataset.ch);
@@ -162,7 +157,7 @@
           const open = l.level <= (s.unlockedLevel || 1);
           return `<button class="wq-lvl ${stars ? 'done' : ''} ${open ? '' : 'locked'}" data-lvl="${l.level}" ${open ? '' : 'disabled'}>
             <strong>${l.level}</strong>
-            <span style="font-size:0.7rem">${l.difficulty}</span>
+            <span style="font-size:0.68rem">${l.difficulty}</span>
             <small style="color:#fde047">${'★'.repeat(stars) || '☆☆☆'}</small>
           </button>`;
         }).join('')}
@@ -176,19 +171,18 @@
 
   function openLevel(level, mode) {
     stopTimer();
-    currentLevel = level;
     currentMode = mode || level.primaryMode || 'crossword';
     const s = st();
     s.modesPlayed[currentMode] = true;
     window.saveAppState();
-    $('wq-header-title').textContent = level.title + ' • ' + currentMode.toUpperCase();
+    $('wq-header-title').textContent = 'Day ' + level.level + ' • ' + currentMode.toUpperCase();
     const box = $('wq-container');
     box.innerHTML = `
       <div class="wq-arena">
         <div class="wq-arena-top">
           <button id="wq-exit-lvl" class="btn-sec">← Levels</button>
-          <div style="display:flex;gap:6px;flex-wrap:wrap">
-            ${MODE_META.map((m) => `<button class="btn-sec" data-switch="${m.id}" style="${m.id === currentMode ? 'border-color:#fde047' : ''}">${m.icon}</button>`).join('')}
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            ${MODE_META.map((m) => `<button class="btn-sec" data-switch="${m.id}" style="min-height:36px;padding:6px 10px;${m.id === currentMode ? 'border-color:#fde047' : ''}">${m.icon}</button>`).join('')}
           </div>
         </div>
         <div id="wq-game-stage"></div>
@@ -207,74 +201,94 @@
     else runMissingLetters(stage, level);
   }
 
-  // A. CROSSWORD
+  // 1. REAL INTERSECTING CROSSWORD
   function runCrossword(stage, level) {
-    const w1 = level.words[0].word.slice(0, 5);
-    const w2 = level.words[1].word.slice(0, 5);
-    const size = 5;
+    const w1 = level.words[0].word.slice(0, 6);
+    const w2 = level.words[1].word.slice(0, 6);
+    // Find actual intersecting character
+    let rInt = 0, cInt = 0, found = false;
+    for (let i = 0; i < w1.length && !found; i++) {
+      const j = w2.indexOf(w1[i]);
+      if (j >= 0) { cInt = i; rInt = j; found = true; }
+    }
+    const rows = Math.max(w2.length, rInt + 1);
+    const cols = Math.max(w1.length, cInt + 1);
+    const expected = Array.from({ length: rows }, () => Array(cols).fill(null));
+    for (let c = 0; c < w1.length; c++) expected[rInt][c] = w1[c];
+    for (let r = 0; r < w2.length; r++) expected[r][cInt] = w2[r];
+
     stage.innerHTML = `
       <h3>✍️ Crossword</h3>
-      <p><strong>Across:</strong> ${esc(level.words[0].meaning)} (${w1.length} letters) • <strong>Down (col 0):</strong> ${esc(level.words[1].meaning)}</p>
-      <div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${size},40px)"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button id="cw-hint" class="btn-sec">💡 Reveal 1st Letter</button>
-        <button id="cw-check" class="btn-sec">✓ Check Crossword</button>
+      <p><strong>1 Across:</strong> ${esc(level.words[0].meaning)} (${w1.length})<br/>
+         <strong>2 Down:</strong> ${esc(level.words[1].meaning)} (${w2.length})</p>
+      <div class="cw-wrap"><div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${cols},38px)"></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="cw-hint" class="btn-sec">💡 Reveal Letter</button>
+        <button id="cw-check" class="btn-sec">✓ Check Answers</button>
       </div>
       <div id="cw-msg"></div>
       ${renderVocabBox(level.words[0])}
     `;
     const grid = $('cw-grid');
-    for (let r = 0; r < size; r++) {
-      for (let c = 0; c < size; c++) {
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
         const inp = document.createElement('input');
         inp.maxLength = 1;
         inp.dataset.r = r; inp.dataset.c = c;
-        const active = (r === 0 || c === 0);
-        inp.className = 'cw-cell ' + (active ? 'active-word' : 'block');
-        if (!active) inp.disabled = true;
-        inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, ''); });
+        const ch = expected[r][c];
+        inp.className = 'cw-cell ' + (ch ? 'active-word' : 'block');
+        if (!ch) inp.disabled = true;
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '');
+          inp.classList.remove('ok', 'bad');
+        });
         grid.appendChild(inp);
       }
     }
     $('cw-hint').onclick = () => {
-      const cells = grid.querySelectorAll('.cw-cell:not(.block)');
-      cells.forEach((cell) => {
-        const r = +cell.dataset.r, c = +cell.dataset.c;
-        if (r === 0 && !cell.value) cell.value = w1[c] || '';
-        if (c === 0 && !cell.value) cell.value = w2[r] || '';
-      });
+      const empties = Array.from(grid.querySelectorAll('.cw-cell:not(.block)')).filter((el) => !el.value);
+      if (empties.length) {
+        const cell = empties[0];
+        cell.value = expected[+cell.dataset.r][+cell.dataset.c];
+      }
     };
     $('cw-check').onclick = () => {
       let ok = true;
       grid.querySelectorAll('.cw-cell:not(.block)').forEach((cell) => {
-        const r = +cell.dataset.r, c = +cell.dataset.c;
-        const expected = r === 0 ? w1[c] : w2[r];
-        if (cell.value.toUpperCase() === expected) cell.classList.add('ok');
-        else ok = false;
+        const exp = expected[+cell.dataset.r][+cell.dataset.c];
+        cell.classList.remove('ok', 'bad');
+        if (cell.value.toUpperCase() === exp) cell.classList.add('ok');
+        else { cell.classList.add('bad'); ok = false; }
       });
       if (ok) {
         const rew = rewardLevel(level.level, 3, 3);
         $('cw-msg').innerHTML = `<p style="color:#4ade80">🎉 Crossword solved! +${rew.gainXp} XP, +${rew.gainCoins} coins</p>`;
       } else {
         window.playSfx('bad');
-        $('cw-msg').innerHTML = `<p style="color:#fbbf24">Some letters don't match yet — try a hint or keep editing.</p>`;
+        $('cw-msg').innerHTML = `<p style="color:#fbbf24">Red cells need fixing. Try a hint if stuck!</p>`;
       }
     };
   }
 
-  // B. WORD SEARCH (drag or tap)
+  // 2. WORD SEARCH (horizontal, vertical & diagonal)
   function runWordSearch(stage, level) {
-    const targets = [level.words[0].word.slice(0, 5), level.words[1].word.slice(0, 4)];
-    const size = 7;
+    const targets = [
+      level.words[0].word.slice(0, 5),
+      level.words[1].word.slice(0, 5),
+      level.words[2].word.slice(0, 4)
+    ];
+    const size = 8;
     const board = Array.from({ length: size }, () => Array.from({ length: size }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))));
-    for (let i = 0; i < targets[0].length; i++) board[1][i + 1] = targets[0][i];
-    for (let i = 0; i < targets[1].length; i++) board[i + 1][5] = targets[1][i];
+    // Place horizontal, vertical, diagonal cleanly
+    for (let i = 0; i < targets[0].length; i++) board[0][i] = targets[0][i];
+    for (let i = 0; i < targets[1].length; i++) board[i + 1][7] = targets[1][i];
+    for (let i = 0; i < targets[2].length; i++) board[i + 2][i + 1] = targets[2][i];
     const found = new Set();
-    let sec = 60;
+    let sec = 75;
 
     stage.innerHTML = `
-      <div style="display:flex;justify-content:space-between"><h3>🔎 Word Search</h3><span id="ws-timer">⏱ 60s</span></div>
-      <p>Find: <strong id="ws-targets">${targets.map((w) => `<span data-w="${w}">${w}</span>`).join(' • ')}</strong></p>
+      <div style="display:flex;justify-content:space-between;align-items:center"><h3>🔎 Word Search</h3><span id="ws-timer">⏱ 75s</span></div>
+      <p>Find: <strong>${targets.map((w) => `<span data-w="${w}">${w}</span>`).join(' • ')}</strong></p>
       <div id="ws-grid" class="ws-grid"></div>
       <div id="ws-msg"></div>
       ${renderVocabBox(level.words[1])}
@@ -314,30 +328,43 @@
       cell.className = 'ws-cell';
       cell.textContent = ch;
       cell.dataset.r = r; cell.dataset.c = c;
-      cell.addEventListener('pointerdown', (e) => { e.preventDefault(); dragging = true; clearSel(); cell.classList.add('sel'); selected.push(cell); });
-      cell.addEventListener('pointerenter', () => { if (dragging && !selected.includes(cell)) { cell.classList.add('sel'); selected.push(cell); } });
+      cell.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        dragging = true;
+        clearSel();
+        cell.classList.add('sel');
+        selected.push(cell);
+      });
+      cell.addEventListener('pointerenter', () => {
+        if (dragging && !selected.includes(cell)) {
+          cell.classList.add('sel');
+          selected.push(cell);
+        }
+      });
       grid.appendChild(cell);
     }));
-    const onWsUp = () => { if (dragging) { dragging = false; commitSel(); } };
-    window.addEventListener('pointerup', onWsUp);
+    const onPointerUp = () => { if (dragging) { dragging = false; commitSel(); } };
+    window.addEventListener('pointerup', onPointerUp);
   }
 
-  // C. WORD CONNECT
+  // 3. WORD CONNECT
   function runWordConnect(stage, level) {
     const baseWord = level.words[0].word;
     const letters = baseWord.split('').sort(() => Math.random() - 0.5);
+    const validSet = new Set(window.WQ_BANK.map((b) => b.word));
+    validSet.add(baseWord);
     const foundWords = new Set();
     let built = '';
     stage.innerHTML = `
       <h3>⭕ Word Connect</h3>
-      <p>Tap tiles to form <strong>${esc(baseWord)}</strong> (or 3+ letter bonus words).</p>
-      <div style="font-size:1.5rem;font-weight:900;letter-spacing:4px;min-height:36px" id="wc-word"></div>
+      <p>Tap tiles to form <strong>${esc(baseWord)}</strong> or other valid vocabulary words.</p>
+      <div style="font-size:1.5rem;font-weight:900;letter-spacing:4px;min-height:36px;text-align:center" id="wc-word"></div>
       <div class="tile-row" id="wc-tiles"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
         <button id="wc-clear" class="btn-sec">Clear</button>
         <button id="wc-submit" class="btn-sec">Submit Word</button>
       </div>
-      <div id="wc-found" style="margin-top:10px;color:#4ade80"></div>
+      <div id="wc-found" style="margin-top:10px;text-align:center"></div>
       ${renderVocabBox(level.words[0])}
     `;
     const tilesEl = $('wc-tiles');
@@ -359,21 +386,19 @@
       tilesEl.querySelectorAll('.letter-tile').forEach((b) => b.classList.remove('used'));
     };
     $('wc-submit').onclick = () => {
-      if (built.length >= 3 && !foundWords.has(built)) {
+      if (validSet.has(built) && !foundWords.has(built)) {
         foundWords.add(built);
-        $('wc-found').textContent = 'Found: ' + Array.from(foundWords).join(', ');
-        if (built === baseWord || foundWords.size >= 2) {
-          const rew = rewardLevel(level.level, 3, 3);
-          $('wc-found').innerHTML += ` — Level complete! +${rew.gainXp} XP, +${rew.gainCoins} coins`;
-        }
+        const rew = rewardLevel(level.level, 3, 3);
+        $('wc-found').innerHTML = `<span style="color:#4ade80">🎉 Found ${esc(built)}! +${rew.gainXp} XP, +${rew.gainCoins} coins</span>`;
       } else {
         window.playSfx('bad');
+        $('wc-found').innerHTML = `<span style="color:#fbbf24">Not in the level word bank — try forming ${esc(baseWord[0])}...</span>`;
       }
       $('wc-clear').click();
     };
   }
 
-  // D. WORD SCRAMBLE
+  // 4. WORD SCRAMBLE
   function runScramble(stage, level) {
     const entry = level.words[2];
     const target = entry.word;
@@ -382,10 +407,12 @@
     stage.innerHTML = `
       <h3>🔀 Word Scramble</h3>
       <p>Clue: ${esc(entry.meaning)} • Lives: <strong id="sc-lives">${lives}</strong></p>
-      <div style="font-size:2rem;font-weight:900;letter-spacing:8px;margin:12px 0">${esc(scrambled)}</div>
-      <input id="sc-input" type="text" placeholder="Type unscrambled word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
-      <button id="sc-check" class="btn-sec">Check</button>
-      <div id="sc-msg"></div>
+      <div style="font-size:2rem;font-weight:900;letter-spacing:8px;margin:12px 0;text-align:center">${esc(scrambled)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <input id="sc-input" type="text" placeholder="Type word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
+        <button id="sc-check" class="btn-sec">Check</button>
+      </div>
+      <div id="sc-msg" style="margin-top:8px"></div>
       ${renderVocabBox(entry)}
     `;
     $('sc-check').onclick = () => {
@@ -397,12 +424,12 @@
         lives = Math.max(0, lives - 1);
         $('sc-lives').textContent = lives;
         window.playSfx('bad');
-        $('sc-msg').innerHTML = `<p style="color:#fbbf24">Not quite. Hint: starts with ${target[0]}.</p>`;
+        $('sc-msg').innerHTML = `<p style="color:#fbbf24">Hint: starts with ${target[0]} and ends with ${target[target.length - 1]}.</p>`;
       }
     };
   }
 
-  // E. PICTURE QUIZ
+  // 5. PICTURE QUIZ
   function runPictureQuiz(stage, level) {
     const entry = level.words[0];
     const target = entry.word;
@@ -417,7 +444,7 @@
         <button id="pq-clear" class="btn-sec">Clear</button>
         <button id="pq-check" class="btn-sec">Verify</button>
       </div>
-      <div id="pq-msg"></div>
+      <div id="pq-msg" style="margin-top:8px;text-align:center"></div>
       ${renderVocabBox(entry)}
     `;
     const tiles = $('pq-tiles');
@@ -440,7 +467,7 @@
     };
   }
 
-  // F. MISSING LETTERS
+  // 6. MISSING LETTERS
   function runMissingLetters(stage, level) {
     const entry = level.words[3];
     const target = entry.word;
@@ -448,10 +475,12 @@
     stage.innerHTML = `
       <h3>🕳️ Missing Letters</h3>
       <p>Clue: ${esc(entry.meaning)} • Opposite: <strong>${esc(entry.opposite)}</strong></p>
-      <div style="font-size:2rem;font-weight:900;letter-spacing:6px;margin:12px 0">${esc(masked)}</div>
-      <input id="ml-input" type="text" placeholder="Complete the word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
-      <button id="ml-check" class="btn-sec">Submit</button>
-      <div id="ml-msg"></div>
+      <div style="font-size:2rem;font-weight:900;letter-spacing:6px;margin:12px 0;text-align:center">${esc(masked)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+        <input id="ml-input" type="text" placeholder="Complete word" style="padding:10px 12px;border-radius:12px;border:1px solid #64748b;background:#0f172a;color:#fff;font-size:1rem;text-transform:uppercase" />
+        <button id="ml-check" class="btn-sec">Submit</button>
+      </div>
+      <div id="ml-msg" style="margin-top:8px"></div>
       ${renderVocabBox(entry)}
     `;
     $('ml-check').onclick = () => {

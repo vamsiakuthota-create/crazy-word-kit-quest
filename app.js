@@ -1,12 +1,14 @@
 (function () {
   'use strict';
   const STORAGE_KEY = 'CK_WQ_APP_STATE_V1';
+  const LEGACY_KEYS = ['crazy_kitchen_word_quest_state', 'CK_WQ_STATE'];
   const $ = (id) => document.getElementById(id);
 
   const BADGES = [
     { id: 'first_star', icon: '⭐', name: 'First Spark', desc: 'Earn your first Word Quest star' },
     { id: 'streak_3', icon: '🔥', name: 'On Fire', desc: 'Reach a 3-day login streak' },
     { id: 'levels_10', icon: '📚', name: 'Bookworm', desc: 'Complete 10 Word Quest levels' },
+    { id: 'levels_50', icon: '🚀', name: 'Word Explorer', desc: 'Complete 50 Word Quest levels' },
     { id: 'coins_300', icon: '🪙', name: 'Treasure Hunter', desc: 'Collect 300 coins' },
     { id: 'mini_master', icon: '🧩', name: 'Puzzle Pro', desc: 'Play all 6 Word Quest mini-games' }
   ];
@@ -37,16 +39,27 @@
   }
 
   function loadState() {
+    let raw = null;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) {
+        for (const k of LEGACY_KEYS) {
+          const old = localStorage.getItem(k);
+          if (old) { raw = old; break; }
+        }
+      }
       const parsed = raw ? JSON.parse(raw) : {};
-      const st = Object.assign(defaultState(), parsed);
-      st.levelStars = st.levelStars || {};
-      st.bestScores = st.bestScores || {};
-      st.levelRewardsClaimed = st.levelRewardsClaimed || {};
+      const st = Object.assign(defaultState(), parsed && typeof parsed === 'object' ? parsed : {});
+      st.levelStars = st.levelStars && typeof st.levelStars === 'object' ? st.levelStars : {};
+      st.bestScores = st.bestScores && typeof st.bestScores === 'object' ? st.bestScores : {};
+      st.levelRewardsClaimed = st.levelRewardsClaimed && typeof st.levelRewardsClaimed === 'object' ? st.levelRewardsClaimed : {};
       st.wrongReview = Array.isArray(st.wrongReview) ? st.wrongReview : [];
       st.badges = Array.isArray(st.badges) ? st.badges : [];
-      st.modesPlayed = st.modesPlayed || {};
+      st.modesPlayed = st.modesPlayed && typeof st.modesPlayed === 'object' ? st.modesPlayed : {};
+      st.xp = Number.isFinite(+st.xp) ? +st.xp : 0;
+      st.coins = Number.isFinite(+st.coins) ? +st.coins : 100;
+      st.unlockedLevel = Math.max(1, Math.min(365, parseInt(st.unlockedLevel, 10) || 1));
+
       const today = todayStr();
       if (st.lastLoginDate && st.lastLoginDate !== today) {
         const prev = new Date(st.lastLoginDate + 'T00:00:00');
@@ -77,15 +90,11 @@
       if (!AudioCtx) return;
       if (!window.__ckAudioCtx) window.__ckAudioCtx = new AudioCtx();
       const ctx = window.__ckAudioCtx;
+      if (ctx.state === 'suspended') ctx.resume();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       const now = ctx.currentTime;
-      const map = {
-        ok: [660, 880],
-        bad: [260, 180],
-        win: [523, 784],
-        click: [440, 500]
-      };
+      const map = { ok: [660, 880], bad: [260, 175], win: [523, 784], click: [440, 500] };
       const [f1, f2] = map[kind] || map.click;
       osc.type = kind === 'bad' ? 'sawtooth' : 'triangle';
       osc.frequency.setValueAtTime(f1, now);
@@ -101,7 +110,7 @@
 
   window.launchConfetti = function () {
     const colors = ['#ff6b9d', '#fde047', '#38bdf8', '#4ade80', '#c084fc'];
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 30; i++) {
       const el = document.createElement('div');
       el.className = 'confetti-piece';
       el.style.left = Math.random() * 100 + 'vw';
@@ -121,6 +130,7 @@
     if (totalStars >= 1) grant('first_star');
     if ((st.streak || 0) >= 3) grant('streak_3');
     if (doneCount >= 10) grant('levels_10');
+    if (doneCount >= 50) grant('levels_50');
     if ((st.coins || 0) >= 300) grant('coins_300');
     if (Object.keys(st.modesPlayed).length >= 6) grant('mini_master');
   }
@@ -175,7 +185,7 @@
       const st = window.APP_STATE;
       const today = todayStr();
       if (st.lastDailyRewardDate === today) {
-        openModal('🎁 Daily Reward', '<p>You already claimed today’s reward! Come back tomorrow to keep your <strong>' + st.streak + '-day streak</strong>.</p>');
+        openModal('🎁 Daily Reward', '<p>Already claimed today! Come back tomorrow to grow your <strong>' + st.streak + '-day streak</strong>.</p>');
         return;
       }
       const bonusCoins = 50 + Math.min(100, (st.streak || 1) * 10);
@@ -186,7 +196,7 @@
       window.playSfx('win');
       window.launchConfetti();
       window.refreshDashboard();
-      openModal('🎁 Daily Reward Claimed!', '<p>Awesome! You earned <strong>+' + bonusCoins + ' coins</strong> and <strong>+' + bonusXp + ' XP</strong>.</p>');
+      openModal('🎁 Daily Reward Claimed!', '<p>You earned <strong>+' + bonusCoins + ' coins</strong> and <strong>+' + bonusXp + ' XP</strong>.</p>');
     };
 
     $('btn-achievements').onclick = () => {
@@ -228,7 +238,7 @@
     $('btn-help').onclick = () => {
       openModal('❓ How to Play', `
         <p><strong>🍳 Crazy Kitchen 3D:</strong> Opens your existing restaurant simulation inside the frame. Use <em>← Dashboard</em> anytime to return.</p>
-        <p><strong>🧩 Word Quest:</strong> 365 daily levels across 6 real puzzle modes — Crossword, Word Search, Word Connect, Word Scramble, Picture Quiz, and Missing Letters.</p>
+        <p><strong>🧩 Word Quest:</strong> 365 daily levels across 6 playable puzzle modes — Crossword, Word Search, Word Connect, Word Scramble, Picture Quiz, and Missing Letters.</p>
       `);
     };
   }
