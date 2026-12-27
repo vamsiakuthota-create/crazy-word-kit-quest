@@ -42,7 +42,9 @@
   function openVictoryModal(levelObj, stars, correctCount, rew) {
     const word = levelObj.words[0].word;
     const isSaved = (st().favouriteWords || []).includes(word);
-    const nextLvl = window.WQ2_LEVELS[Math.min(364, levelObj.level)];
+    const nextLevelNumber = Math.min(365, levelObj.level + 1);
+    const nextLvl = window.WQ2_LEVELS[nextLevelNumber - 1];
+    const hasNextLevel = levelObj.level < 365;
     window.openModal(`Level ${levelObj.level} Cleared`, `
       <div class="stat-grid">
         <div class="stat-box"><strong>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</strong><span>Stars</span></div>
@@ -54,7 +56,7 @@
       <div class="action-row">
         <button id="vic-save" class="btn-ghost">${isSaved ? 'Saved in Notebook' : 'Save Word'}</button>
         <button id="vic-retry" class="btn-ghost">Replay</button>
-        <button id="vic-next" class="btn-gold">Next Level</button>
+        ${hasNextLevel ? '<button id="vic-next" class="btn-gold">Next Level</button>' : '<strong class="wq-campaign-complete">🏆 You completed all 365 levels!</strong>'}
         <button id="vic-map" class="btn-ghost">Chapter Map</button>
       </div>
     `);
@@ -63,7 +65,7 @@
       $('vic-save').textContent = (st().favouriteWords || []).includes(word) ? 'Saved in Notebook' : 'Save Word';
     };
     $('vic-retry').onclick = () => { $('modal-close').click(); openLevel(levelObj, activeMode); };
-    $('vic-next').onclick = () => { $('modal-close').click(); openLevel(nextLvl, activeMode); };
+    if (hasNextLevel && $('vic-next')) $('vic-next').onclick = () => { $('modal-close').click(); openLevel(nextLvl, recommendedModeForLevel(nextLevelNumber)); };
     $('vic-map').onclick = () => { $('modal-close').click(); renderChapterMap(); };
   }
 
@@ -76,64 +78,103 @@
     `);
   }
 
+  const PRIMARY_MODE_IDS = ['crossword', 'hunter', 'sentence'];
+  const BONUS_MODE_IDS = ['detective', 'categories', 'connect'];
+
+  // Guided progression introduces one mechanic at a time. Players can still
+  // switch to any mode from the in-game mode strip (Free Play).
+  function recommendedModeForLevel(level) {
+    if (level <= 20) return 'crossword';
+    if (level <= 40) return 'hunter';
+    if (level <= 60) return 'sentence';
+    if (level <= 80) return 'detective';
+    if (level <= 100) return 'categories';
+    const rotation = ['crossword', 'hunter', 'sentence', 'detective', 'categories'];
+    return rotation[(level - 101) % rotation.length];
+  }
+
+  function modeCardMarkup(mode, secondary) {
+    const art = { crossword: '🧩', hunter: '🔎', sentence: '✍️', detective: '🕵️', categories: '🎯', connect: '🔤' };
+    return `<button type="button" class="wq-mode-card ${secondary ? 'secondary' : ''}" data-mode="${mode.id}">
+      <span class="wq-mode-icon" aria-hidden="true">${art[mode.id] || '✨'}</span>
+      <span class="wq-mode-copy"><strong>${esc(mode.name)}</strong><small>${esc(mode.desc)}</small></span>
+      <span class="wq-mode-arrow" aria-hidden="true">›</span>
+    </button>`;
+  }
+
   window.renderWQ2Home = function () {
     clearCleanup();
     const s = st();
     const done = Object.values(s.levelStars).filter((v) => (+v || 0) > 0).length;
-    const ch = window.WQ2_CHAPTERS.find((c) => s.unlockedLevel >= c.range[0] && s.unlockedLevel <= c.range[1]) || window.WQ2_CHAPTERS[0];
+    const currentLevel = Math.max(1, Math.min(365, s.unlockedLevel || 1));
+    const ch = window.WQ2_CHAPTERS.find((c) => currentLevel >= c.range[0] && currentLevel <= c.range[1]) || window.WQ2_CHAPTERS[0];
+    const progressPct = Math.round((done / 365) * 100);
+    const mainModes = PRIMARY_MODE_IDS.map((id) => window.WQ2_MODES.find((m) => m.id === id)).filter(Boolean);
+    const bonusModes = BONUS_MODE_IDS.map((id) => window.WQ2_MODES.find((m) => m.id === id)).filter(Boolean);
     activeChapter = ch.id;
     $('wq-header-title').textContent = 'Word Quest 2.0';
 
     $('wq-container').innerHTML = `
-      <section class="wq-home-hero">
-        <div>
-          <span class="eyebrow">Chapter ${ch.id} • ${esc(ch.name)}</span>
-          <h2>Word Quest 2.0</h2>
-          <p class="muted">Completed ${done}/365 levels • Active Level ${s.unlockedLevel} • Difficulty: Easy to Moderate</p>
+      <section class="wq-home-hero wq-home-hero-v2">
+        <div class="wq-hero-copy">
+          <span class="eyebrow">YOUR WORD ADVENTURE • CHAPTER ${ch.id}</span>
+          <h2>One level at a time. A world of words to discover.</h2>
+          <p class="muted">${esc(ch.name)} · ${done} of 365 levels completed · Level ${currentLevel} is ready.</p>
+          <div class="wq-progress-line"><span style="width:${progressPct}%"></span></div>
+          <div class="wq-progress-meta"><span>${progressPct}% journey completed</span><strong>${done}/365</strong></div>
+          <div class="wq-hero-actions">
+            <button id="wq-continue" class="btn-gold">▶ Continue Adventure · Lv. ${currentLevel}</button>
+            <button id="wq-map-btn" class="btn-ghost">🗺 Browse Levels</button>
+          </div>
         </div>
-        <div class="action-row">
-          <button id="wq-continue" class="btn-gold">Continue Lv. ${s.unlockedLevel}</button>
-          <button id="wq-quick" class="btn-ghost">Quick Play</button>
+        <div class="wq-hero-art" aria-hidden="true">
+          <div class="wq-art-orbit"></div><div class="wq-art-tile tile-a">W</div><div class="wq-art-tile tile-b">?</div><div class="wq-art-tile tile-c">A</div>
+          <span>THINK · PLAY · GROW</span>
         </div>
       </section>
-      <div class="wq-toolbar">
-        <button id="wq-map-btn" class="btn-ghost">Chapter Map (8)</button>
-        <button id="wq-daily-btn" class="btn-ghost">Daily 5-Q</button>
-        <button id="wq-nb-btn" class="btn-ghost">Notebook</button>
-        <button id="wq-badges-btn" class="btn-ghost">Achievements</button>
+
+      <div class="wq-quick-tools">
+        <button id="wq-daily-btn" class="btn-ghost">🎯 Daily Challenge</button>
+        <button id="wq-nb-btn" class="btn-ghost">📖 Word Notebook</button>
+        <button id="wq-badges-btn" class="btn-ghost">🏆 Achievements</button>
+        <button id="wq-photo-btn" class="btn-ghost">📸 Photo Detective</button>
       </div>
-      <div class="wq-sec-title"><span>Six Puzzle Modes</span></div>
-      <div class="mode-grid">
-        ${window.WQ2_MODES.map((m) => `
-          <button class="mode-card ${activeMode === m.id ? 'active' : ''}" data-mode="${m.id}">
-            <span class="mode-badge">${m.code}</span>
-            <strong>${esc(m.name)}</strong>
-            <small>${esc(m.desc)}</small>
-          </button>
-        `).join('')}
-      </div>
-      <div class="wq-sec-title"><span>Adventure Map Preview</span><button id="wq-all-maps" class="btn-ghost" style="min-height:34px;padding:5px 10px;font-size:0.8rem">Open Full Map</button></div>
-      <div id="wq-map-preview"></div>
+
+      <section class="wq-play-section">
+        <div class="wq-section-heading"><div><span class="eyebrow">START PLAYING</span><h3>Choose your puzzle</h3><p>Three easy-to-understand games to get you started.</p></div><span class="wq-count-pill">3 MAIN GAMES</span></div>
+        <div class="wq-primary-modes">${mainModes.map((m) => modeCardMarkup(m, false)).join('')}</div>
+      </section>
+
+      <section class="wq-more-section">
+        <button type="button" id="wq-more-toggle" class="wq-more-toggle" aria-expanded="false"><span><strong>More ways to play</strong><small>Extra challenges when you feel ready</small></span><span id="wq-more-chevron">＋</span></button>
+        <div id="wq-more-panel" class="wq-more-panel" hidden>
+          <div class="wq-secondary-modes">${bonusModes.map((m) => modeCardMarkup(m, true)).join('')}</div>
+          <p class="wq-freeplay-note">Free Play: choose any unlocked level from Browse Levels, then switch to any puzzle mode before or during play. Completed levels can be replayed anytime.</p>
+        </div>
+      </section>
+      <div class="wq-bottom-links"><button id="wq-all-maps" class="btn-ghost">Open 8-Chapter Adventure Map →</button></div>
     `;
 
-    $('wq-continue').onclick = () => openLevel(window.WQ2_LEVELS[s.unlockedLevel - 1], activeMode);
-    $('wq-quick').onclick = () => {
-      const m = window.WQ2_MODES[Math.floor(Math.random() * window.WQ2_MODES.length)].id;
-      openLevel(window.WQ2_LEVELS[s.unlockedLevel - 1], m);
-    };
+    $('wq-continue').onclick = () => openLevel(window.WQ2_LEVELS[currentLevel - 1], recommendedModeForLevel(currentLevel));
     $('wq-map-btn').onclick = renderChapterMap;
     $('wq-all-maps').onclick = renderChapterMap;
     $('wq-daily-btn').onclick = () => window.openDailyChallengeModal && window.openDailyChallengeModal();
     $('wq-nb-btn').onclick = openNotebookModal;
     $('wq-badges-btn').onclick = () => $('btn-achievements').click();
-
-    $('wq-container').querySelectorAll('.mode-card').forEach((btn) => {
+    $('wq-photo-btn').onclick = () => window.openPhotoDetectiveModal && window.openPhotoDetectiveModal();
+    $('wq-more-toggle').onclick = () => {
+      const panel = $('wq-more-panel');
+      const expanded = $('wq-more-toggle').getAttribute('aria-expanded') === 'true';
+      $('wq-more-toggle').setAttribute('aria-expanded', String(!expanded));
+      panel.hidden = expanded;
+      $('wq-more-chevron').textContent = expanded ? '＋' : '−';
+    };
+    $('wq-container').querySelectorAll('.wq-mode-card').forEach((btn) => {
       btn.onclick = () => {
         activeMode = btn.dataset.mode;
-        openLevel(window.WQ2_LEVELS[s.unlockedLevel - 1], activeMode);
+        openLevel(window.WQ2_LEVELS[currentLevel - 1], activeMode);
       };
     });
-    renderMapInto($('wq-map-preview'));
   };
 
   function renderMapInto(target) {
@@ -215,7 +256,7 @@
       };
     }
     $('wq-container').querySelectorAll('.lvl-node:not(.locked)').forEach((btn) => {
-      btn.onclick = () => openLevel(window.WQ2_LEVELS[+btn.dataset.lvl - 1], activeMode);
+      btn.onclick = () => { const level = +btn.dataset.lvl; openLevel(window.WQ2_LEVELS[level - 1], recommendedModeForLevel(level)); };
     });
   }
 
@@ -234,11 +275,11 @@
       <div class="arena">
         <div class="arena-top">
           <button id="arena-back" class="btn-ghost">← Levels</button>
-          <div class="mode-switcher">
+          <div class="mode-switcher" aria-label="Free Play: switch puzzle mode" title="Free Play: switch puzzle mode">
             ${window.WQ2_MODES.map((m) => `<button class="mode-pill ${m.id === activeMode ? 'active' : ''}" data-m="${m.id}">${m.code}</button>`).join('')}
-            <button class="mode-pill ${activeMode === 'escape' ? 'active' : ''}" data-m="escape">ME</button>
           </div>
         </div>
+        <div class="wq-mode-hint">Adventure mode recommends a puzzle for this level. Want something different? Switch modes here anytime.</div>
         <div id="arena-stage"></div>
       </div>
     `;
