@@ -266,80 +266,198 @@
   }
 
   function runCrosswordQuest(stage, lvl, finishLevel) {
-    const w1 = lvl.words[0].word;
-    const w2 = lvl.words[1].word;
-    let rInt = 0, cInt = 0, found = false;
-    for (let i = 0; i < w1.length && !found; i++) {
-      const j = w2.indexOf(w1[i]);
-      if (j >= 0) { cInt = i; rInt = j; found = true; }
+    // Wordscapes-inspired letter-wheel puzzle. Uses the existing level vocabulary
+    // and progress/reward pipeline; no saved progress keys are changed.
+    const entries = (lvl.words || []).slice(0, 2).filter((x) => x && x.word);
+    if (!entries.length) {
+      stage.innerHTML = '<div class="feedback-banner feedback-warn">This level has no crossword words yet.</div>';
+      return;
     }
-    if (!found) cInt = w1.length + 1; // Keep both answers readable when the pair has no shared letter.
-    const rows = Math.max(w2.length, rInt + 1);
-    const cols = Math.max(w1.length, cInt + 1);
-    const gridData = Array.from({ length: rows }, () => Array(cols).fill(null));
-    for (let c = 0; c < w1.length; c++) gridData[rInt][c] = w1[c];
-    for (let r = 0; r < w2.length; r++) gridData[r][cInt] = w2[r];
+    const targets = entries.map((x) => ({ word: String(x.word).toUpperCase().replace(/[^A-Z]/g, ''), meaning: x.meaning || x.riddle || 'Use the clue to find the word.' })).filter((x) => x.word);
+    const found = new Set();
+    const revealed = new Set();
+    const maxCounts = {};
+    targets.forEach(({ word }) => {
+      const counts = {};
+      [...word].forEach((ch) => counts[ch] = (counts[ch] || 0) + 1);
+      Object.keys(counts).forEach((ch) => maxCounts[ch] = Math.max(maxCounts[ch] || 0, counts[ch]));
+    });
+    let letters = Object.entries(maxCounts).flatMap(([ch, n]) => Array(n).fill(ch));
+    let picked = [];
+    let dragging = false;
+    let suppressClickUntil = 0;
+    const solvedCount = () => found.size;
 
     stage.innerHTML = `
-      <h3>Crossword Quest</h3>
-      <div class="cw-layout">
-        <div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${cols},minmax(28px,38px))"></div>
-        <div class="clue-panel">
-          <div><strong>1 Across:</strong> ${esc(lvl.words[0].meaning)} (${w1.length})</div>
-          <div style="margin-top:8px"><strong>2 Down:</strong> ${esc(lvl.words[1].meaning)} (${w2.length})</div>
-          <div class="action-row" style="justify-content:flex-start">
-            <button id="cw-hint" class="btn-ghost">Hint</button>
-            <button id="cw-check" class="btn-gold">Check Answers</button>
-          </div>
+      <section class="ws2-game">
+        <div class="ws2-landscape">
+          <div class="ws2-sun"></div><div class="ws2-cloud ws2-cloud-a"></div><div class="ws2-cloud ws2-cloud-b"></div>
+          <div class="ws2-hill ws2-hill-back"></div><div class="ws2-hill ws2-hill-front"></div>
+          <div class="ws2-landscape-copy"><span>WORD ADVENTURE • CHAPTER ${lvl.chapter || 1}</span><strong>Find the hidden words</strong><small>Connect letters to complete the crossword</small></div>
         </div>
-      </div>
-      <div id="cw-msg"></div>
-    `;
-    const grid = $('cw-grid');
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const inp = document.createElement('input');
-        inp.maxLength = 1;
-        inp.dataset.r = r; inp.dataset.c = c;
-        const ch = gridData[r][c];
-        inp.className = 'cw-cell ' + (ch ? '' : 'block');
-        if (!ch) inp.disabled = true;
-        inp.addEventListener('focus', () => {
-          grid.querySelectorAll('.cw-cell').forEach((el) => el.classList.remove('selected'));
-          inp.classList.add('selected');
-        });
-        inp.addEventListener('input', () => {
-          inp.value = inp.value.toUpperCase().replace(/[^A-Z]/g, '');
-          inp.classList.remove('ok', 'bad');
-          if (inp.value) {
-            const cells = Array.from(grid.querySelectorAll('.cw-cell:not(.block)'));
-            const i = cells.indexOf(inp);
-            if (i >= 0 && i + 1 < cells.length) cells[i + 1].focus();
-          }
-        });
-        grid.appendChild(inp);
-      }
-    }
-    $('cw-hint').onclick = () => {
-      const empty = Array.from(grid.querySelectorAll('.cw-cell:not(.block)')).find((el) => !el.value);
-      if (empty) { empty.value = gridData[+empty.dataset.r][+empty.dataset.c]; window.playSfx('click'); }
-    };
-    $('cw-check').onclick = () => {
-      let ok = true, correct = 0;
-      grid.querySelectorAll('.cw-cell:not(.block)').forEach((cell) => {
-        const exp = gridData[+cell.dataset.r][+cell.dataset.c];
-        cell.classList.remove('ok', 'bad');
-        if (cell.value.toUpperCase() === exp) { cell.classList.add('ok'); correct++; }
-        else { cell.classList.add('bad'); ok = false; }
+        <div class="ws2-progress"><span>LEVEL ${lvl.level}</span><span id="ws2-progress-text">${solvedCount()}/${targets.length} WORDS FOUND</span></div>
+        <div class="ws2-board" id="ws2-board"></div>
+        <div class="ws2-clues" id="ws2-clues"></div>
+        <div class="ws2-answer-wrap"><div class="ws2-answer-label">YOUR WORD</div><div class="ws2-answer" id="ws2-answer"><span class="ws2-placeholder">Tap or swipe letters below</span></div></div>
+        <div class="ws2-wheel-area"><div class="ws2-wheel" id="ws2-wheel" aria-label="Letter wheel"></div></div>
+        <div class="ws2-tools">
+          <button type="button" class="btn-ghost" id="ws2-clear">⌫ Clear</button>
+          <button type="button" class="btn-ghost" id="ws2-shuffle">⤨ Shuffle</button>
+          <button type="button" class="btn-gold" id="ws2-submit">Check word</button>
+          <button type="button" class="btn-ghost" id="ws2-hint">💡 Hint</button>
+        </div>
+        <div id="ws2-message" aria-live="polite"></div>
+      </section>`;
+
+    const board = $('ws2-board');
+    const clues = $('ws2-clues');
+    const answer = $('ws2-answer');
+    const wheel = $('ws2-wheel');
+    const message = $('ws2-message');
+
+    targets.forEach((entry, index) => {
+      const row = document.createElement('div');
+      row.className = 'ws2-word-row';
+      row.dataset.wordIndex = index;
+      row.innerHTML = `<span class="ws2-word-number">${index + 1}</span><div class="ws2-cells"></div>`;
+      const cells = row.querySelector('.ws2-cells');
+      [...entry.word].forEach((ch, pos) => {
+        const cell = document.createElement('span');
+        cell.className = 'ws2-cell';
+        cell.dataset.pos = pos;
+        cell.textContent = revealed.has(`${index}:${pos}`) ? ch : '';
+        cells.appendChild(cell);
       });
-      window.recordVocabOutcome(lvl.words[0].word, ok);
-      if (ok) {
-        finishLevel(lvl, 3, Math.max(1, correct));
-      } else {
-        window.playSfx('bad');
-        $('cw-msg').innerHTML = `<div class="feedback-banner feedback-warn">Some letters need adjustment.</div>`;
+      board.appendChild(row);
+      const clue = document.createElement('div');
+      clue.className = 'ws2-clue';
+      clue.innerHTML = `<span class="ws2-clue-number">${index + 1}</span><span>${esc(entry.meaning)}</span><span class="ws2-clue-length">${entry.word.length}</span>`;
+      clues.appendChild(clue);
+    });
+
+    function renderAnswer() {
+      answer.innerHTML = '';
+      if (!picked.length) {
+        answer.innerHTML = '<span class="ws2-placeholder">Tap or swipe letters below</span>';
+        return;
       }
+      picked.forEach((idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'ws2-answer-letter';
+        chip.textContent = letters[idx];
+        answer.appendChild(chip);
+      });
+    }
+    function renderWheel() {
+      wheel.innerHTML = '';
+      const count = letters.length;
+      const radius = count > 8 ? 105 : 94;
+      letters.forEach((ch, i) => {
+        const angle = (Math.PI * 2 * i / count) - Math.PI / 2;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ws2-wheel-letter';
+        b.textContent = ch;
+        b.dataset.index = i;
+        b.style.left = `calc(50% + ${Math.cos(angle) * radius}px)`;
+        b.style.top = `calc(50% + ${Math.sin(angle) * radius}px)`;
+        b.setAttribute('aria-label', `Letter ${ch}`);
+        wheel.appendChild(b);
+      });
+      updateWheelSelection();
+    }
+    function updateWheelSelection() {
+      wheel.querySelectorAll('.ws2-wheel-letter').forEach((b) => {
+        const used = picked.includes(+b.dataset.index);
+        b.classList.toggle('selected', used);
+        b.disabled = used;
+      });
+      renderAnswer();
+    }
+    function clearPicked() { picked = []; updateWheelSelection(); }
+    function addLetter(button) {
+      const idx = +button.dataset.index;
+      if (!picked.includes(idx)) { picked.push(idx); updateWheelSelection(); }
+    }
+    function completeWord(word) {
+      const index = targets.findIndex((x, i) => x.word === word && !found.has(i));
+      if (index < 0) return false;
+      found.add(index);
+      const row = board.querySelector(`[data-word-index="${index}"]`);
+      row.classList.add('solved');
+      row.querySelectorAll('.ws2-cell').forEach((cell, pos) => { cell.textContent = word[pos]; cell.classList.add('filled'); });
+      const clue = clues.children[index];
+      clue.classList.add('solved');
+      $('ws2-progress-text').textContent = `${solvedCount()}/${targets.length} WORDS FOUND`;
+      window.playSfx('ok');
+      clearPicked();
+      message.innerHTML = `<div class="feedback-banner feedback-ok">${esc(word)} — correct! ${targets.length - solvedCount()} word${targets.length - solvedCount() === 1 ? '' : 's'} remaining.</div>`;
+      if (solvedCount() === targets.length) {
+        window.recordVocabOutcome(targets[0].word, true);
+        setTimeout(() => finishLevel(lvl, 3, targets.length), 260);
+      }
+      return true;
+    }
+    function submitWord() {
+      if (!picked.length) return;
+      const word = picked.map((idx) => letters[idx]).join('');
+      if (completeWord(word)) return;
+      const already = targets.some((x, i) => x.word === word && found.has(i));
+      window.playSfx('bad');
+      message.innerHTML = `<div class="feedback-banner feedback-warn">${already ? 'You already found that word.' : 'Not quite. Check the meaning and try again.'}</div>`;
+      clearPicked();
+    }
+
+    wheel.addEventListener('click', (e) => {
+      const b = e.target.closest('.ws2-wheel-letter');
+      if (!b || Date.now() < suppressClickUntil) return;
+      const idx = +b.dataset.index;
+      if (!picked.includes(idx)) { picked.push(idx); updateWheelSelection(); }
+    });
+    wheel.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('.ws2-wheel-letter');
+      if (!b) return;
+      dragging = true;
+      wheel.setPointerCapture && wheel.setPointerCapture(e.pointerId);
+      const idx = +b.dataset.index;
+      if (!picked.includes(idx)) { picked.push(idx); updateWheelSelection(); }
+    });
+    wheel.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const b = el && el.closest ? el.closest('.ws2-wheel-letter') : null;
+      if (b && wheel.contains(b)) {
+        const idx = +b.dataset.index;
+        if (!picked.includes(idx)) { picked.push(idx); updateWheelSelection(); }
+      }
+    });
+    const stopDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (picked.length > 1) { suppressClickUntil = Date.now() + 350; submitWord(); }
     };
+    wheel.addEventListener('pointerup', stopDrag);
+    wheel.addEventListener('pointercancel', stopDrag);
+    $('ws2-clear').onclick = clearPicked;
+    $('ws2-submit').onclick = submitWord;
+    $('ws2-shuffle').onclick = () => {
+      letters = letters.slice().sort(() => Math.random() - 0.5);
+      clearPicked(); renderWheel(); window.playSfx('click');
+    };
+    $('ws2-hint').onclick = () => {
+      const index = targets.findIndex((x, i) => !found.has(i));
+      if (index < 0) return;
+      const word = targets[index].word;
+      const pos = [...word].findIndex((ch, i) => !revealed.has(`${index}:${i}`));
+      if (pos < 0) return;
+      revealed.add(`${index}:${pos}`);
+      const row = board.querySelector(`[data-word-index="${index}"]`);
+      row.querySelectorAll('.ws2-cell')[pos].textContent = word[pos];
+      row.querySelectorAll('.ws2-cell')[pos].classList.add('hinted');
+      message.innerHTML = `<div class="feedback-banner feedback-warn">Hint revealed: letter ${pos + 1} of word ${index + 1}.</div>`;
+      if ([...word].every((ch, i) => revealed.has(`${index}:${i}`))) completeWord(word);
+    };
+    renderWheel();
   }
 
   function runWordHunter(stage, lvl, finishLevel) {
