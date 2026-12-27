@@ -266,13 +266,14 @@
   }
 
   function runCrosswordQuest(stage, lvl, finishLevel) {
-    const w1 = lvl.words[0].word.slice(0, 6);
-    const w2 = lvl.words[1].word.slice(0, 6);
+    const w1 = lvl.words[0].word;
+    const w2 = lvl.words[1].word;
     let rInt = 0, cInt = 0, found = false;
     for (let i = 0; i < w1.length && !found; i++) {
       const j = w2.indexOf(w1[i]);
       if (j >= 0) { cInt = i; rInt = j; found = true; }
     }
+    if (!found) cInt = w1.length + 1; // Keep both answers readable when the pair has no shared letter.
     const rows = Math.max(w2.length, rInt + 1);
     const cols = Math.max(w1.length, cInt + 1);
     const gridData = Array.from({ length: rows }, () => Array(cols).fill(null));
@@ -282,7 +283,7 @@
     stage.innerHTML = `
       <h3>Crossword Quest</h3>
       <div class="cw-layout">
-        <div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${cols},38px)"></div>
+        <div id="cw-grid" class="cw-grid" style="grid-template-columns:repeat(${cols},minmax(28px,38px))"></div>
         <div class="clue-panel">
           <div><strong>1 Across:</strong> ${esc(lvl.words[0].meaning)} (${w1.length})</div>
           <div style="margin-top:8px"><strong>2 Down:</strong> ${esc(lvl.words[1].meaning)} (${w2.length})</div>
@@ -342,9 +343,9 @@
   }
 
   function runWordHunter(stage, lvl, finishLevel) {
-    const rawTargets = [lvl.words[0].word.slice(0, 5), lvl.words[1].word.slice(0, 5)];
+    const rawTargets = [lvl.words[0].word, lvl.words[1].word];
     const targets = Array.from(new Set(rawTargets));
-    const size = 8;
+    const size = Math.max(10, Math.min(14, Math.max(...targets.map((w) => w.length)) + 2));
     const board = Array.from({ length: size }, () => Array.from({ length: size }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))));
     for (let i = 0; i < targets[0].length; i++) board[1][i + 1] = targets[0][i];
     if (targets[1]) {
@@ -355,7 +356,7 @@
     stage.innerHTML = `
       <h3>Word Hunter</h3>
       <p>Find: <strong>${targets.map((w) => `<span data-t="${w}">${w}</span>`).join(' • ')}</strong></p>
-      <div id="wh-grid" class="ws-grid"></div>
+      <div id="wh-grid" class="ws-grid" style="grid-template-columns:repeat(${size},minmax(0,1fr));max-width:440px"></div>
       <div class="action-row"><button id="wh-hint" class="btn-ghost">Hint</button></div>
       <div id="wh-msg"></div>
     `;
