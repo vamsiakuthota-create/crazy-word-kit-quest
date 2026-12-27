@@ -272,7 +272,7 @@
     $('wq-header-title').textContent = `Lv. ${levelObj.level} • ${modeMeta.name}`;
 
     $('wq-container').innerHTML = `
-      <div class="arena">
+      <div class="arena wq-arena-${activeMode}">
         <div class="arena-top">
           <button id="arena-back" class="btn-ghost">← Levels</button>
           <div class="mode-switcher" aria-label="Free Play: switch puzzle mode" title="Free Play: switch puzzle mode">
@@ -604,6 +604,7 @@
       <div class="action-row">
         <button id="wc-clear" class="btn-ghost">Clear</button>
         <button id="wc-shuffle" class="btn-ghost">Shuffle</button>
+        <button id="wc-hint" class="btn-ghost">💡 Hint</button>
         <button id="wc-submit" class="btn-gold">Submit</button>
       </div>
       <div id="wc-msg"></div>
@@ -621,6 +622,11 @@
     renderTiles();
     $('wc-clear').onclick = () => { built = ''; $('wc-slots').textContent = ''; $('wc-tiles').querySelectorAll('.tile-btn').forEach((b) => b.classList.remove('used')); };
     $('wc-shuffle').onclick = () => { tiles.sort(() => Math.random() - 0.5); $('wc-clear').click(); renderTiles(); };
+    $('wc-hint').onclick = () => {
+      const next = target[built.length] || target[0];
+      $('wc-msg').innerHTML = `<div class="feedback-banner feedback-warn">Hint: The answer has ${target.length} letters and begins with ${esc(target[0])}. Next letter to try: ${esc(next)}.</div>`;
+      window.playSfx('click');
+    };
     $('wc-submit').onclick = () => {
       if (built === target) {
         window.recordVocabOutcome(target, true);
@@ -656,8 +662,13 @@
       <div class="choice-grid">
         ${opts.map((o) => `<button class="choice-btn wd-opt" data-o="${o}">${o}</button>`).join('')}
       </div>
+      <div class="action-row"><button type="button" id="wd-hint" class="btn-ghost">💡 Hint</button></div>
       <div id="wd-msg"></div>
     `;
+    $('wd-hint').onclick = () => {
+      $('wd-msg').innerHTML = `<div class="feedback-banner feedback-warn">Hint: The answer has ${entry.word.length} letters and starts with “${esc(entry.word[0].toUpperCase())}”. ${esc(entry.meaning || '')}</div>`;
+      window.playSfx('click');
+    };
     stage.querySelectorAll('.wd-opt').forEach((btn) => {
       btn.onclick = () => {
         const ok = btn.dataset.o === entry.word;
@@ -686,6 +697,7 @@
       <div id="sm-pool" class="tile-tray"></div>
       <div class="action-row">
         <button id="sm-clear" class="btn-ghost">Reset</button>
+        <button id="sm-hint" class="btn-ghost">💡 Hint</button>
         <button id="sm-check" class="btn-gold">Verify Sentence</button>
       </div>
       <div id="sm-msg"></div>
@@ -703,6 +715,11 @@
     };
     render();
     $('sm-clear').onclick = () => { chosen.length = 0; render(); };
+    $('sm-hint').onclick = () => {
+      const next = targetWords[chosen.length];
+      $('sm-msg').innerHTML = next ? `<div class="feedback-banner feedback-warn">Hint: Your next word should be “${esc(next)}”. ${esc(lvl.sentence.clue || '')}</div>` : '<div class="feedback-banner feedback-warn">All words are placed. Check your sentence!</div>';
+      window.playSfx('click');
+    };
     $('sm-check').onclick = () => {
       const ok = chosen.join(' ') === targetWords.join(' ');
       window.recordVocabOutcome(lvl.words[0].word, ok);
@@ -796,7 +813,7 @@
         <div id="cat-left" class="cat-bucket"><h4>${esc(set.left)}</h4><div class="items"></div></div>
         <div id="cat-right" class="cat-bucket"><h4>${esc(set.right)}</h4><div class="items"></div></div>
       </div>
-      <div class="action-row"><button id="cat-check" class="btn-gold">Check Groups</button></div>
+      <div class="action-row"><button id="cat-hint" class="btn-ghost">💡 Hint</button><button id="cat-check" class="btn-gold">Check Groups</button></div>
       <div id="cat-msg"></div>
     `;
     const render = () => {
@@ -830,6 +847,17 @@
     $('cat-right').onclick = () => placeIn('right');
     render();
 
+    $('cat-hint').onclick = () => {
+      const candidates = [{side:'left', words:set.leftItems}, {side:'right', words:set.rightItems}];
+      const pick = candidates.flatMap(x => x.words.filter(w => !buckets[x.side].includes(w)).map(w => ({side:x.side, word:w}))) [0];
+      if (pick) {
+        selectedWord = null;
+        if (!buckets[pick.side].includes(pick.word)) buckets[pick.side].push(pick.word);
+        render();
+        $('cat-msg').innerHTML = `<div class="feedback-banner feedback-warn">Hint: “${esc(pick.word)}” belongs in ${esc(pick.side === 'left' ? set.left : set.right)}.</div>`;
+      } else { $('cat-msg').innerHTML = '<div class="feedback-banner feedback-warn">Both groups are filled. Check your answers!</div>'; }
+      window.playSfx('click');
+    };
     $('cat-check').onclick = () => {
       const leftOk = set.leftItems.every((w) => buckets.left.includes(w)) && buckets.left.length === set.leftItems.length;
       const rightOk = set.rightItems.every((w) => buckets.right.includes(w)) && buckets.right.length === set.rightItems.length;

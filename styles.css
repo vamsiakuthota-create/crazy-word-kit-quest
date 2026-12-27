@@ -394,3 +394,52 @@ button:disabled { cursor: not-allowed; }
   .wq-count-pill { font-size: .6rem; }
   .wq-hero-actions > button { flex: 1 1 100%; }
 }
+
+
+/* Word Quest V13: immersive adventure art direction and puzzle hint coverage */
+.wq-home-hero-v2 {
+  background:
+    radial-gradient(ellipse at 82% 18%, rgba(250,204,21,.28), transparent 22%),
+    radial-gradient(ellipse at 68% 92%, rgba(16,185,129,.28), transparent 34%),
+    radial-gradient(ellipse at 12% 8%, rgba(56,189,248,.26), transparent 35%),
+    linear-gradient(118deg, #102e4d 0%, #172554 42%, #312e81 72%, #164e63 100%);
+  border: 1px solid rgba(125,211,252,.52);
+  box-shadow: 0 18px 48px rgba(2,8,23,.38), inset 0 1px 0 rgba(255,255,255,.14);
+}
+.wq-home-hero-v2:before,.wq-home-hero-v2:after { content:""; position:absolute; pointer-events:none; border-radius:50%; }
+.wq-home-hero-v2:before { width:310px;height:310px;right:7%;top:-190px;border:1px solid rgba(186,230,253,.20);box-shadow:0 0 0 24px rgba(186,230,253,.035),0 0 0 52px rgba(186,230,253,.025),0 0 70px rgba(56,189,248,.16); }
+.wq-home-hero-v2:after { width:190px;height:190px;right:25%;bottom:-155px;background:rgba(34,197,94,.14);filter:blur(8px); }
+.wq-hero-copy,.wq-hero-art { z-index:1; }
+.wq-hero-art { filter: drop-shadow(0 14px 20px rgba(0,0,0,.28)); }
+.wq-art-orbit { border:1px dashed rgba(254,240,138,.68); box-shadow:0 0 34px rgba(34,211,238,.13),inset 0 0 28px rgba(34,211,238,.08); }
+.wq-art-tile { backdrop-filter:blur(8px); }
+.wq-primary-modes .wq-mode-card { position:relative; overflow:hidden; isolation:isolate; box-shadow:0 12px 26px rgba(2,8,23,.2); }
+.wq-primary-modes .wq-mode-card:after { content:""; position:absolute; z-index:-1; width:130px;height:130px;right:-48px;bottom:-75px;border-radius:50%;background:rgba(56,189,248,.13);filter:blur(2px); }
+.wq-primary-modes .wq-mode-card:nth-child(1) { background:linear-gradient(135deg,rgba(8,70,78,.98),rgba(15,35,67,.98)); }
+.wq-primary-modes .wq-mode-card:nth-child(2) { background:linear-gradient(135deg,rgba(30,58,105,.98),rgba(22,30,67,.98)); }
+.wq-primary-modes .wq-mode-card:nth-child(3) { background:linear-gradient(135deg,rgba(86,45,94,.98),rgba(36,29,72,.98)); }
+.wq-mode-card .wq-mode-icon { box-shadow:0 7px 18px rgba(0,0,0,.2); }
+.wq-more-section { background:linear-gradient(120deg,rgba(15,23,42,.82),rgba(30,41,59,.66));box-shadow:0 10px 25px rgba(2,8,23,.15); }
+
+/* A different scenic mood for each puzzle family; all artwork is CSS-drawn. */
+.arena { position:relative; overflow:hidden; background:#0b1730; }
+.arena:before { content:"";position:absolute;inset:0;pointer-events:none;opacity:.75; }
+.arena > * { position:relative;z-index:1; }
+.wq-arena-crossword:before { background:radial-gradient(ellipse at 85% 0%,rgba(250,204,21,.18),transparent 25%),radial-gradient(ellipse at 8% 100%,rgba(16,185,129,.20),transparent 35%),linear-gradient(145deg,rgba(7,59,67,.62),rgba(15,23,42,.18) 55%,rgba(30,58,138,.22)); }
+.wq-arena-hunter:before { background:radial-gradient(ellipse at 15% 5%,rgba(34,197,94,.2),transparent 28%),radial-gradient(ellipse at 92% 95%,rgba(14,165,233,.2),transparent 30%),linear-gradient(145deg,rgba(20,83,45,.38),rgba(15,23,42,.22),rgba(8,47,73,.4)); }
+.wq-arena-sentence:before { background:radial-gradient(ellipse at 90% 10%,rgba(216,180,254,.2),transparent 28%),radial-gradient(ellipse at 0% 100%,rgba(251,191,36,.14),transparent 32%),linear-gradient(145deg,rgba(88,28,135,.34),rgba(15,23,42,.24),rgba(49,46,129,.35)); }
+.wq-arena-detective:before,.wq-arena-escape:before { background:radial-gradient(ellipse at 85% 5%,rgba(251,191,36,.17),transparent 24%),radial-gradient(ellipse at 5% 90%,rgba(180,83,9,.17),transparent 32%),linear-gradient(145deg,rgba(69,26,3,.36),rgba(15,23,42,.22),rgba(49,46,129,.28)); }
+.wq-arena-categories:before,.wq-arena-connect:before { background:radial-gradient(ellipse at 85% 5%,rgba(244,114,182,.16),transparent 26%),radial-gradient(ellipse at 8% 95%,rgba(34,211,238,.17),transparent 32%),linear-gradient(145deg,rgba(76,29,149,.32),rgba(15,23,42,.22),rgba(8,47,73,.32)); }
+#arena-stage { border-radius:16px; padding:clamp(10px,2vw,18px); background:linear-gradient(145deg,rgba(7,15,31,.34),rgba(15,23,42,.12)); border:1px solid rgba(148,163,184,.12); }
+#arena-stage > h3 { color:#f8fafc;text-shadow:0 2px 18px rgba(56,189,248,.22); }
+#arena-stage .explain-card,#arena-stage .choice-btn,#arena-stage .answer-slot,#arena-stage .tile-tray,#arena-stage .cat-bucket { box-shadow:0 10px 24px rgba(0,0,0,.16); }
+.ws2-game { background:linear-gradient(180deg,rgba(7,20,39,.18),rgba(7,20,39,.58));border-radius:17px;padding:8px; }
+.ws2-landscape { position:relative;overflow:hidden;border:1px solid rgba(186,230,253,.25);box-shadow:0 14px 30px rgba(0,0,0,.22); }
+.ws2-landscape:after { content:"";position:absolute;inset:auto -5% -34px;height:85px;background:linear-gradient(160deg,transparent 0 18%,rgba(6,78,59,.78) 19% 48%,rgba(4,47,46,.92) 49%);clip-path:polygon(0 60%,15% 30%,30% 55%,48% 10%,66% 48%,82% 18%,100% 50%,100% 100%,0 100%); }
+.ws2-landscape-copy { z-index:2; }
+.ws-grid,.choice-grid,.tile-tray,.cat-columns { position:relative; }
+@media(max-width:600px) {
+ .wq-home-hero-v2 { background-position:center; }
+ #arena-stage { padding:8px; }
+ .ws2-game { padding:4px; }
+}
