@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Restaurant Empire · V17</title>
+<title>Crazy Kitchen 3D — Kitchen Dash · V18</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -18,7 +18,11 @@ button{border:0;border-radius:12px;padding:10px 12px;background:#f4a62a;color:#1
 button.secondary{background:#17384b;color:white;box-shadow:0 4px 0 #0a1c28;border:1px solid #ffffff35}
 button.muted{opacity:.7}
 #hint{position:absolute;top:48px;left:50%;transform:translateX(-50%);background:#07131dcc;color:white;padding:5px 11px;border-radius:11px;font-size:11px;text-align:center;max-width:94%;pointer-events:none;z-index:5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#kitchenDock{position:absolute;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94%;z-index:6;pointer-events:auto}
+#kitchenDock{position:absolute;top:78px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96%;z-index:6;pointer-events:auto}
+#kitchenDock:has(.cook-card){padding:7px 9px;background:linear-gradient(135deg,#102b3be8,#17243be8);border:1px solid #ffd16688;border-radius:18px;box-shadow:0 8px 24px #0005;backdrop-filter:blur(8px)}
+.cook-card{min-width:142px;justify-content:space-between;background:linear-gradient(145deg,#21465a,#102b3b);border:1px solid #ffd166aa;border-radius:15px;padding:9px 11px;font-size:11px;box-shadow:0 5px 15px #0005}
+.cook-card.ready{background:linear-gradient(145deg,#176b4b,#10422f);border-color:#a7f3d0;box-shadow:0 0 18px #34d39955}
+.cook-card.burnt{background:linear-gradient(145deg,#672d24,#321a20);border-color:#fb7185}
 .cook-card{display:flex;align-items:center;gap:8px;background:#10222ef5;color:#fff;border:1.5px solid #ffbd4a99;border-radius:14px;padding:7px 11px;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px #00000055;user-select:none}
 .cook-card.ready{background:#164a2ef5;border-color:#8ef5b5}
 .cook-bar{width:68px;height:7px;background:#ffffff24;border-radius:999px;overflow:hidden;margin-top:3px}
@@ -289,7 +293,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
 <div id="selector">
   <div class="panel">
     <h1>Crazy Kitchen</h1>
-    <p>Build your restaurant empire · Impress VIPs &amp; food critics · Defeat rivals · Expand your dining room.</p>
+    <p>Run the kitchen, master every dish, impress VIPs and grow your restaurant empire.</p>
     <div id="shiftSummary"></div>
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="play">Play &amp; Levels</button>
@@ -300,10 +304,11 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
     </div>
 
     <div id="tabPlay">
-            <div class="mode-choices">
-        <button type="button" class="mode-btn selected" data-mode="serve">Service Mode<small>Tap order → auto-cook &amp; serve</small></button>
-        <button type="button" class="mode-btn" data-mode="cook">Master Chef Mode<small>Prep → cook → flip/plate → burn risk</small></button>
-        <button type="button" class="mode-btn" data-mode="rush">Rush Hour<small>Fast service · extra coin bonus</small></button>
+            <div class="lvl-meta" style="text-align:center;background:linear-gradient(120deg,#173e50,#352b4c);border-color:#ffd16666"><strong style="color:#ffe082">YOUR KITCHEN. YOUR CHALLENGE.</strong><br><span>Every order is a quick cooking challenge — nail the timing to earn bonus coins.</span></div>
+      <div class="mode-choices">
+        <button type="button" class="mode-btn selected" data-mode="dash">🍳 Kitchen Dash<small>Cook · time it · plate · serve</small></button>
+        <button type="button" class="mode-btn" data-mode="cook">👨‍🍳 Master Chef<small>Prep · precision cooking · burn risk</small></button>
+        <button type="button" class="mode-btn" data-mode="rush">⚡ Rush Hour<small>Fast orders · extra coin bonus</small></button>
       </div>
       <div class="choices">
         <button class="choice selected" data-kind="male"><div class="avatar">&#128104;&#8205;&#127859;</div><strong>Male Chef</strong></button>
@@ -347,7 +352,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
       <div class="inst-box">
         <h3>1. Choose Your Play Style</h3>
         <ul>
-          <li><strong>Service Mode:</strong> Tap a guest's order bubble to start cooking at Tawa/Fry, tap ready cards/bubbles to serve, then collect bills.</li>
+          <li><strong>Kitchen Dash:</strong> Tap an order, manage the cooking station, hit the timing sweet spot, then plate and serve before patience runs out.</li>
           <li><strong>Master Chef Mode:</strong> Multi-step cooking challenge! Tap <strong>Prep</strong> to load ingredients, boost while cooking, tap <strong>FLIP / PLATE</strong> in the sweet spot before it <strong>BURNS</strong>, then serve.</li>
         </ul>
         <h3>2. Dish Recipe &amp; Prep Guide</h3>
@@ -973,7 +978,8 @@ function syncDiningExpansion() {
   }
 }
 
-let gameplayMode = 'serve';
+let gameplayMode = 'dash';
+function isPrecisionMode() { return gameplayMode === 'cook' || gameplayMode === 'dash'; }
 
 function loadSave() {
   try {
@@ -999,7 +1005,8 @@ function loadSave() {
     if (Array.isArray(s.claimedAchievements)) state.claimedAchievements = s.claimedAchievements;
     if (s.dailyDate) state.dailyDate = s.dailyDate;
     if (s.dailyRewardDate) state.dailyRewardDate = s.dailyRewardDate;
-    if (s.gameplayMode === 'cook' || s.gameplayMode === 'serve' || s.gameplayMode === 'rush') gameplayMode = s.gameplayMode;
+    if (s.gameplayMode === 'cook' || s.gameplayMode === 'dash' || s.gameplayMode === 'rush') gameplayMode = s.gameplayMode;
+    else if (s.gameplayMode === 'serve') gameplayMode = 'dash';
     state.stats.criticsServed = Math.max(0, Number(state.stats.criticsServed) || 0);
   } catch (_) {}
 }
@@ -1106,7 +1113,7 @@ function syncStationMeshes() {
       st.foodMesh.visible = wantVis;
       if (job && job.burnt) {
         st.foodMesh.rotation.z = 0.28;
-      } else if (job && !job.needsFinish && gameplayMode === 'cook') {
+      } else if (job && !job.needsFinish && isPrecisionMode()) {
         st.foodMesh.rotation.z = Math.PI;
       } else if (st.foodMesh) {
         st.foodMesh.rotation.z = 0;
@@ -1403,10 +1410,10 @@ function renderShop() {
 
 document.querySelectorAll('.mode-btn').forEach(b => {
   b.onclick = () => {
-    gameplayMode = b.dataset.mode === 'cook' ? 'cook' : b.dataset.mode === 'rush' ? 'rush' : 'serve';
+    gameplayMode = b.dataset.mode === 'cook' ? 'cook' : b.dataset.mode === 'rush' ? 'rush' : 'dash';
     document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q === b));
     saveGame();
-    toast(gameplayMode === 'cook' ? 'Master Chef Mode selected' : gameplayMode === 'rush' ? 'Rush Hour selected · earn 15% extra coins!' : 'Service Mode selected');
+    toast(gameplayMode === 'cook' ? 'Master Chef selected · prep every dish!' : gameplayMode === 'rush' ? 'Rush Hour selected · earn 15% extra coins!' : 'Kitchen Dash selected · time every plate!');
   };
 });
 
@@ -1550,7 +1557,8 @@ function startJobOnStation(stationKey, cust) {
   const meta = getDishMeta(cust.dish);
   const dur = cookDuration(meta);
   const needsPrep = gameplayMode === 'cook';
-  const job = { dish: meta.key, cust, stationKey, total: dur, left: dur, done: false, prepped: !needsPrep, needsFinish: needsPrep, burnt: false, burnTimer: 6.5 };
+  const needsFinish = isPrecisionMode();
+  const job = { dish: meta.key, cust, stationKey, total: dur * (gameplayMode === 'dash' ? 0.92 : 1), left: dur * (gameplayMode === 'dash' ? 0.92 : 1), done: false, prepped: !needsPrep, needsFinish, burnt: false, burnTimer: gameplayMode === 'dash' ? 10 : 6.5 };
   st.slot = job;
   cust.job = job;
   cust.state = needsPrep ? 'prepping' : 'cooking';
@@ -1978,7 +1986,7 @@ document.querySelector('#resetSaveBtn').onclick = () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
   Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0, criticsServed: 0 }, defeatedRivals: [], claimedMissions: [], claimedAchievements: [], dailyStats: { served: 0, cleaned: 0, vips: 0 }, dailyDate: new Date().toLocaleDateString('en-CA'), dailyRewardDate: '' });
   soundEnabled = true;
-  gameplayMode = 'serve';
+  gameplayMode = 'dash';
   document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
   applyCosmetics(); renderLevelPicker(); renderShop(); updateHud();
   toast('Save reset to Level 1');
@@ -2033,7 +2041,7 @@ function updateTimingMeters(now) {
     const st = stations[card.dataset.stationKey];
     const job = st && st.slot;
     const meter = card.querySelector('.timing-wrap');
-    if (!job || !job.done || !job.needsFinish || job.burnt || gameplayMode !== 'cook') {
+    if (!job || !job.done || !job.needsFinish || job.burnt || !isPrecisionMode()) {
       if (meter) meter.style.display = 'none';
       return;
     }
@@ -2207,11 +2215,11 @@ function animate(now) {
           sfx('ready');
           if (job.cust && job.cust.table && job.cust.table.occupant === job.cust) {
             job.cust.state = 'ready';
-            toast(gameplayMode === 'cook' ? `${getDishMeta(job.dish).label}: tap ${getDishMeta(job.dish).finish}!` : `${getDishMeta(job.dish).label} ready!`);
+            toast(isPrecisionMode() ? `${getDishMeta(job.dish).label}: hit the ${getDishMeta(job.dish).finish} sweet spot!` : `${getDishMeta(job.dish).label} ready!`);
           }
           stateChanged = true;
         }
-      } else if (job && job.done && !job.burnt && gameplayMode === 'cook') {
+      } else if (job && job.done && !job.burnt && isPrecisionMode()) {
         job.burnTimer -= dt;
         if (job.burnTimer <= 0) {
           job.burnt = true;
