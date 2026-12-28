@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Restaurant Empire</title>
+<title>Crazy Kitchen 3D — Restaurant Empire · V16</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -86,9 +86,12 @@ button.muted{opacity:.7}
 @keyframes billPulse{0%,100%{transform:translate(-50%,-100%) scale(1)}50%{transform:translate(-50%,-105%) scale(1.06)}}
 
 
-.mode-choices{display:flex;gap:8px;margin:8px 0 10px}
-.mode-btn{flex:1;padding:9px 8px;background:#10222e;color:#d6e4ec;border:1.5px solid #ffffff26;border-radius:12px;box-shadow:none;text-align:center;font-size:11px}
-.mode-btn.selected{background:#29495c;border-color:#ffbd4a;color:#ffe082}
+.mode-choices{display:flex;gap:8px;margin:8px 0 10px;flex-wrap:wrap}
+.mode-btn{flex:1 1 29%;min-width:105px;padding:10px 8px;background:linear-gradient(145deg,#203d55,#142a3b);color:#eaf6ff;border:1.5px solid #ffffff35;border-radius:13px;box-shadow:0 5px 14px #0003;text-align:center;font-size:11px;transition:transform .16s,border-color .16s,background .16s}
+.mode-btn:active{transform:scale(.97)}
+.mode-btn.selected{background:linear-gradient(145deg,#ffcf67,#ff9e3d);border-color:#fff0b5;color:#3c250b;box-shadow:0 5px 18px #ffad4238}
+.mode-btn small{display:block;font-size:9.5px;color:#c7dce9;font-weight:600;margin-top:3px;line-height:1.35}
+.mode-btn.selected small{color:#624017}
 .mode-btn small{display:block;font-size:9.5px;color:#b8cbd6;font-weight:600;margin-top:2px}
 .cook-card.burnt{background:#5a1919f5;border-color:#f87171}
 .cook-card.burnt .cook-fill{background:#f87171}
@@ -222,6 +225,25 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
 .bubble.critic{background:linear-gradient(145deg,#56234e,#2b173c);border-color:#f0abfc;box-shadow:0 0 18px #e879f955}
 .venue-card small{color:#c7d7e1}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* V16 · brighter restaurant-adventure presentation */
+#selector{
+  background:
+    radial-gradient(ellipse at 12% 12%,rgba(255,190,92,.25),transparent 36%),
+    radial-gradient(ellipse at 88% 18%,rgba(71,190,190,.22),transparent 34%),
+    linear-gradient(145deg,rgba(7,24,42,.94),rgba(18,42,55,.96) 52%,rgba(50,35,58,.95));
+}
+.panel{
+  background:linear-gradient(155deg,#203d50 0%,#172d3c 55%,#26394b 100%);
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.panel h1{
+  background:linear-gradient(90deg,#ffe39a,#ffbd61,#ff8e62);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 5px 20px rgba(255,170,80,.12);
+}
+
 </style>
 </head>
 <body>
@@ -275,6 +297,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
             <div class="mode-choices">
         <button type="button" class="mode-btn selected" data-mode="serve">Service Mode<small>Tap order → auto-cook &amp; serve</small></button>
         <button type="button" class="mode-btn" data-mode="cook">Master Chef Mode<small>Prep → cook → flip/plate → burn risk</small></button>
+        <button type="button" class="mode-btn" data-mode="rush">Rush Hour<small>Fast service · extra coin bonus</small></button>
       </div>
       <div class="choices">
         <button class="choice selected" data-kind="male"><div class="avatar">&#128104;&#8205;&#127859;</div><strong>Male Chef</strong></button>
@@ -424,11 +447,11 @@ function getDishMeta(key) {
 }
 
 const LEVELS = [
-  { id: 1, name: 'Breakfast', goal: 240,  menu: ['dosa', 'idli', 'vada'],                                spawnSec: 3.4, tipBonus: 0,  nextUnlock: 2, patienceSec: 24, challenge: { type: 'serve_dish', dish: 'vada', target: 1, label: 'Serve 1 Vada', reward: 40 } },
-  { id: 2, name: 'Tiffin',    goal: 450,  menu: ['dosa', 'idli', 'vada', 'poori'],                       spawnSec: 3.1, tipBonus: 10, nextUnlock: 3, patienceSec: 22, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 60 } },
-  { id: 3, name: 'Heritage',  goal: 720,  menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam'],            spawnSec: 2.9, tipBonus: 15, nextUnlock: 4, patienceSec: 20, challenge: { type: 'serve_vip', target: 1, label: 'Serve 1 VIP', reward: 80 } },
-  { id: 4, name: 'Terrace',   goal: 1080, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.6, tipBonus: 20, nextUnlock: 5, patienceSec: 19, challenge: { type: 'serve_dish', dish: 'biryani', target: 2, label: 'Serve 2 Biryani', reward: 100 } },
-  { id: 5, name: 'Banquet',   goal: 1500, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.3, tipBonus: 30, nextUnlock: 6, patienceSec: 18, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 150 } },
+  { id: 1, name: 'Breakfast', goal: 160,  menu: ['dosa', 'idli', 'vada'],                                spawnSec: 5.0, tipBonus: 0,  nextUnlock: 2, patienceSec: 36, challenge: { type: 'serve_dish', dish: 'vada', target: 1, label: 'Serve 1 Vada', reward: 40 } },
+  { id: 2, name: 'Tiffin',    goal: 300,  menu: ['dosa', 'idli', 'vada', 'poori'],                       spawnSec: 4.4, tipBonus: 10, nextUnlock: 3, patienceSec: 32, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 60 } },
+  { id: 3, name: 'Heritage',  goal: 500,  menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam'],            spawnSec: 3.8, tipBonus: 15, nextUnlock: 4, patienceSec: 29, challenge: { type: 'serve_vip', target: 1, label: 'Serve 1 VIP', reward: 80 } },
+  { id: 4, name: 'Terrace',   goal: 780,  menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 3.2, tipBonus: 20, nextUnlock: 5, patienceSec: 26, challenge: { type: 'serve_dish', dish: 'biryani', target: 2, label: 'Serve 2 Biryani', reward: 100 } },
+  { id: 5, name: 'Banquet',   goal: 1150, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.8, tipBonus: 30, nextUnlock: 6, patienceSec: 23, challenge: { type: 'no_walkout', target: 1, label: '0 walkouts', reward: 150 } },
   { id: 6, name: 'Rush',      goal: 99999, endless: true, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.6, tipBonus: 25, nextUnlock: 6, patienceSec: 18, challenge: { type: 'serve_total', target: 5, label: 'Serve 5 guests', reward: 120 } }
 ];
 
@@ -960,7 +983,7 @@ function loadSave() {
     if (Array.isArray(s.claimedAchievements)) state.claimedAchievements = s.claimedAchievements;
     if (s.dailyDate) state.dailyDate = s.dailyDate;
     if (s.dailyRewardDate) state.dailyRewardDate = s.dailyRewardDate;
-    if (s.gameplayMode === 'cook' || s.gameplayMode === 'serve') gameplayMode = s.gameplayMode;
+    if (s.gameplayMode === 'cook' || s.gameplayMode === 'serve' || s.gameplayMode === 'rush') gameplayMode = s.gameplayMode;
     state.stats.criticsServed = Math.max(0, Number(state.stats.criticsServed) || 0);
   } catch (_) {}
 }
@@ -1364,10 +1387,10 @@ function renderShop() {
 
 document.querySelectorAll('.mode-btn').forEach(b => {
   b.onclick = () => {
-    gameplayMode = b.dataset.mode === 'cook' ? 'cook' : 'serve';
+    gameplayMode = b.dataset.mode === 'cook' ? 'cook' : b.dataset.mode === 'rush' ? 'rush' : 'serve';
     document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q === b));
     saveGame();
-    toast(gameplayMode === 'cook' ? 'Master Chef Mode selected' : 'Service Mode selected');
+    toast(gameplayMode === 'cook' ? 'Master Chef Mode selected' : gameplayMode === 'rush' ? 'Rush Hour selected · earn 15% extra coins!' : 'Service Mode selected');
   };
 });
 
@@ -1584,7 +1607,8 @@ function spawnCustomer() {
   bubble.className = 'bubble';
   bubblesEl.appendChild(bubble);
 
-  const maxPat = lvl.patienceSec * (isVip ? 0.9 : 1);
+  const modePatience = gameplayMode === 'rush' ? 0.78 : 1;
+  const maxPat = lvl.patienceSec * modePatience * (isVip ? 0.9 : 1);
   const cust = {
     id: cid,
     table: freeTable,
@@ -1803,7 +1827,8 @@ function executeAction(action) {
     const vipMult = cust.isCritic ? (patRatio > 0.5 ? 2.0 : 1.5) : cust.isVip ? (patRatio > 0.5 ? 1.65 : 1.25) : 1.0;
     const base = meta.price + lvl.tipBonus + speedTip;
     const finishBonus = cust.perfectFinish ? 20 : 0;
-    const pay = Math.round(base * vipMult) + streakBonus + finishBonus;
+    const modeBonus = gameplayMode === 'rush' ? 1.15 : 1;
+    const pay = Math.round(base * vipMult * modeBonus) + streakBonus + finishBonus;
     state.coins += pay;
     shiftCoins += pay;
     state.stats.served = (state.stats.served || 0) + 1;
@@ -2134,7 +2159,7 @@ function animate(now) {
     if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - dt);
     updateDashButton();
     const lvl = currentLevel();
-    let spawnEvery = lvl.spawnSec;
+    let spawnEvery = lvl.spawnSec * (gameplayMode === 'rush' ? 0.78 : 1);
     if (lvl.endless) {
       rushTimer += dt;
       spawnEvery = Math.max(1.35, lvl.spawnSec - rushTimer * 0.012);
