@@ -5,6 +5,95 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Crazy Play World — Play, Learn & Explore</title>
   <link rel="stylesheet" href="styles.css?v=20261228b" />
+  <style id="crazy-play-world-launch-screen">
+  .topbar { padding: 12px 18px !important; min-height: 64px; }
+  .topbar > .stats-bar { display: none !important; }
+  .dash-main { max-width: 980px; margin: 0 auto; padding: 18px 18px 28px !important; }
+  .hero-panel, .world-intro { display: none !important; }
+
+  .dash-main::before {
+    content: "Choose your game";
+    display: block;
+    margin: 4px 0 16px;
+    color: var(--text, #f8fafc);
+    font-size: clamp(22px, 4vw, 30px);
+    line-height: 1.15;
+    font-weight: 850;
+    letter-spacing: -.035em;
+    text-align: center;
+  }
+  .dash-main::after {
+    content: "Two games. One world. Endless fun.";
+    display: block;
+    margin: 18px 0 0;
+    color: var(--muted, #94a3b8);
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .cards-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    margin: 0 auto !important;
+    width: 100%;
+  }
+  .game-card {
+    min-width: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-art {
+    height: clamp(92px, 17vw, 150px) !important;
+    min-height: 0 !important;
+    overflow: hidden;
+  }
+  .card-art .art-svg { width: 100%; height: 100%; display: block; }
+  .card-body {
+    padding: 14px !important;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .card-body h3 {
+    margin: 0 0 6px !important;
+    font-size: clamp(16px, 2.3vw, 21px) !important;
+  }
+  .card-body > p {
+    margin: 0 0 10px !important;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .card-body .progress-meta,
+  .card-body > .progress-track,
+  .card-body > .mini-chips { display: none !important; }
+  .card-body .btn-primary {
+    width: 100%;
+    margin-top: auto;
+    min-height: 42px;
+  }
+
+  @media (max-width: 560px) {
+    .topbar { padding: 10px 14px !important; }
+    .brand h1 { font-size: 19px !important; }
+    .brand-sub { font-size: 10px !important; }
+    .brand-mark svg { width: 30px; height: 30px; }
+    .dash-main { padding: 16px 12px 20px !important; }
+    .dash-main::before { margin: 3px 0 12px; font-size: 23px; }
+    .cards-grid { gap: 10px !important; }
+    .card-art { height: 94px !important; }
+    .card-body { padding: 11px !important; }
+    .card-body h3 { font-size: 16px !important; }
+    .card-body > p { font-size: 11px; line-height: 1.35; min-height: 3em; }
+    .card-body .btn-primary {
+      min-height: 40px;
+      padding: 8px 6px;
+      font-size: 12px;
+    }
+    .dash-main::after { margin-top: 14px; font-size: 11px; }
+  }
+</style>
 </head>
 <body>
   <div id="view-dashboard" class="view active">
