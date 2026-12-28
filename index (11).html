@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#080f22" />
+  <title>Crazy Play World</title>
+  <link rel="stylesheet" href="styles.css?v=20261228b" />
+  <style>
+    /* Launcher-specific refinements (scoped to dashboard so sub-views stay intact) */
+    #view-dashboard.cpw-launcher {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 22px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 68% 45% at 18% 12%, rgba(34, 211, 238, 0.22), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 84% 16%, rgba(251, 113, 133, 0.20), transparent 60%),
+        radial-gradient(ellipse 75% 50% at 50% 92%, rgba(139, 92, 246, 0.18), transparent 65%),
+        linear-gradient(180deg, #070d1f 0%, #0f1938 52%, #080f22 100%);
+      color: #f8fafc;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(22px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+      box-sizing: border-box;
+    }
+
+    /* Subtle playful arcade grid & floating ambient shapes to fill empty space cleanly */
+    .cpw-bg-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .cpw-bg-grid {
+      position: absolute;
+      inset: -40px;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at 50% 45%, #000 18%, transparent 78%);
+      -webkit-mask-image: radial-gradient(circle at 50% 45%, #000 18%, transparent 78%);
+    }
+
+    .cpw-bg-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.5;
+    }
+
+    .cpw-header,
+    .cpw-main {
+      position: relative;
+      z-index: 1;
+    }
+
+    .cpw-header {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 18px 8px 10px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .cpw-brand-title {
+      margin: 0;
+      font-size: clamp(1.1rem, 2.3vw, 1.38rem);
+      font-weight: 850;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      background: linear-gradient(90deg, #f8fafc 0%, #e0f2fe 55%, #fde68a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .cpw-main {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .cpw-heading {
+      margin: 0;
+      text-align: center;
+      font-size: clamp(1.55rem, 3.8vw, 2.3rem);
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      background: linear-gradient(90deg, #7dd3fc, #e9d5ff, #fde047, #fda4af);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 6px 18px rgba(15, 23, 42, 0.6));
+    }
+
+    .cpw-cards-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .cpw-game-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(20, 32, 64, 0.96) 0%, rgba(11, 18, 38, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .cpw-game-card.word-card {
+      border-color: rgba(56, 189, 248, 0.32);
+      box-shadow: 0 20px 42px rgba(14, 116, 144, 0.2), 0 12px 28px rgba(2, 6, 23, 0.5);
+    }
+
+    .cpw-game-card.kitchen-card {
+      border-color: rgba(251, 146, 60, 0.34);
+      box-shadow: 0 20px 42px rgba(234, 88, 12, 0.2), 0 12px 28px rgba(2, 6, 23, 0.5);
+    }
+
+    .cpw-game-card:hover {
+      transform: translateY(-4px);
+    }
+
+    .cpw-game-card.word-card:hover {
+      border-color: rgba(103, 232, 249, 0.6);
+    }
+
+    .cpw-game-card.kitchen-card:hover {
+      border-color: rgba(253, 186, 116, 0.6);
+    }
+
+    .cpw-art-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+    }
+
+    .cpw-art-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .cpw-float-a { animation: cpwFloatA 4.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .cpw-float-b { animation: cpwFloatB 5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .cpw-bg-drift { animation: cpwBgDrift 11s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      @keyframes cpwFloatA {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes cpwFloatB {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(4px); }
+      }
+      @keyframes cpwBgDrift {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-8px) rotate(3deg); }
+      }
+    }
+
+    .cpw-card-body {
+      padding: 15px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .cpw-card-title {
+      margin: 0;
+      font-size: clamp(1.12rem, 2.2vw, 1.45rem);
+      font-weight: 800;
+      letter-spacing: -0.015em;
+    }
+
+    .cpw-card-subtitle {
+      margin: 3px 0 0;
+      font-size: 0.94rem;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .cpw-play-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      color: #091022;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 8px 18px rgba(2, 6, 23, 0.35);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .cpw-play-btn:hover { filter: brightness(1.06); }
+    .cpw-play-btn:active { transform: scale(0.97); }
+
+    .cpw-play-word {
+      background: linear-gradient(135deg, #67e8f9 0%, #60a5fa 52%, #c084fc 100%);
+    }
+
+    .cpw-play-kitchen {
+      background: linear-gradient(135deg, #fde047 0%, #fb923c 52%, #fb7185 100%);
+    }
+
+    .cpw-tagline {
+      margin: 2px 0 0;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #94a3b8;
+      letter-spacing: 0.025em;
+    }
+
+    .cpw-compat-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @media (max-width: 680px) {
+      #view-dashboard.cpw-launcher {
+        gap: 16px;
+      }
+
+      .cpw-main {
+        gap: 14px;
+      }
+
+      .cpw-cards-grid {
+        gap: 10px;
+      }
+
+      .cpw-art-wrap {
+        aspect-ratio: 1 / 1;
+      }
+
+      .cpw-card-body {
+        padding: 11px 11px 12px;
+        gap: 9px;
+      }
+
+      .cpw-card-title {
+        font-size: 1rem;
+      }
+
+      .cpw-card-subtitle {
+        font-size: 0.74rem;
+        line-height: 1.25;
+      }
+
+      .cpw-play-btn {
+        padding: 10px 8px;
+        font-size: 0.88rem;
+        border-radius: 11px;
+      }
+
+      .cpw-tagline {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="view-dashboard" class="view active cpw-launcher">
+    <!-- Subtle arcade/world background layer to fill empty screen space nicely -->
+    <div class="cpw-bg-layer" aria-hidden="true">
+      <div class="cpw-bg-grid"></div>
+      <svg class="cpw-bg-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+        <!-- Soft floating stars / sparkles / controller dots -->
+        <g class="cpw-bg-drift">
+          <path d="M58 118l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#67e8f9" opacity="0.55" />
+          <path d="M340 162l3.5 8.5 8.5 3.5-8.5 3.5-3.5 8.5-3.5-8.5-8.5-3.5 8.5-3.5z" fill="#fde047" opacity="0.55" />
+          <path d="M84 645l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#c084fc" opacity="0.5" />
+          <path d="M322 690l3.5 8.5 8.5 3.5-8.5 3.5-3.5 8.5-3.5-8.5-8.5-3.5 8.5-3.5z" fill="#fb7185" opacity="0.5" />
+        </g>
+        <circle cx="42" cy="240" r="3" fill="#38bdf8" opacity="0.45" />
+        <circle cx="362" cy="96" r="2.5" fill="#fb923c" opacity="0.45" />
+        <circle cx="198" cy="186" r="2.5" fill="#e9d5ff" opacity="0.38" />
+        <circle cx="28" cy="560" r="3" fill="#facc15" opacity="0.35" />
+        <circle cx="372" cy="590" r="2.8" fill="#67e8f9" opacity="0.4" />
+        <rect x="308" y="216" width="14" height="14" rx="4" transform="rotate(24 315 223)" fill="none" stroke="#a855f7" stroke-width="1.6" opacity="0.35" />
+        <rect x="78" y="198" width="12" height="12" rx="3" transform="rotate(-18 84 204)" fill="none" stroke="#22d3ee" stroke-width="1.6" opacity="0.35" />
+      </svg>
+    </div>
+
+    <header class="cpw-header">
+      <!-- Upgraded Crazy Play World emblem logo (controller + sparkle star) -->
+      <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
+        <defs>
+          <linearGradient id="cpwBadgeBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#22d3ee" />
+            <stop offset="50%" stop-color="#8b5cf6" />
+            <stop offset="100%" stop-color="#fb923c" />
+          </linearGradient>
+          <linearGradient id="cpwPadFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop offset="100%" stop-color="#dbeafe" />
+          </linearGradient>
+        </defs>
+        <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#cpwBadgeBg)" />
+        <rect x="4.5" y="4.5" width="39" height="39" rx="12" fill="#0f172a" />
+        <!-- Game controller silhouette -->
+        <path d="M16 20h16a6 6 0 0 1 5.9 7.1l-1 5.2a3.2 3.2 0 0 1-5.4 1.6l-3.3-3.2a2.5 2.5 0 0 0-1.8-.7h-4.8a2.5 2.5 0 0 0-1.8.7l-3.3 3.2a3.2 3.2 0 0 1-5.4-1.6l-1-5.2A6 6 0 0 1 16 20z" fill="url(#cpwPadFill)" />
+        <!-- D-pad -->
+        <path d="M17.5 23.2v5.6M14.7 26h5.6" stroke="#0f172a" stroke-width="2.1" stroke-linecap="round" />
+        <!-- Action buttons -->
+        <circle cx="30.2" cy="24.5" r="1.5" fill="#ec4899" />
+        <circle cx="33" cy="27.2" r="1.5" fill="#0ea5e9" />
+        <!-- Crown/Sparkle accent -->
+        <path d="M24 9.5l1.6 3.9 3.9 1.6-3.9 1.6L24 20.5l-1.6-3.9-3.9-1.6 3.9-1.6z" fill="#fde047" />
+      </svg>
+      <h1 class="cpw-brand-title">Crazy Play World</h1>
+    </header>
+
+    <main class="cpw-main">
+      <h2 class="cpw-heading">Choose Your Game</h2>
+
+      <section class="cpw-cards-grid" aria-label="Choose Your Game">
+        <article class="cpw-game-card word-card">
+          <div class="cpw-art-wrap">
+            <svg viewBox="0 0 480 300" class="cpw-art-svg" role="img" aria-label="Word Quest puzzle illustration">
+              <defs>
+                <linearGradient id="wqGradBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#0b132b" />
+                  <stop offset="50%" stop-color="#1d4ed8" />
+                  <stop offset="100%" stop-color="#7e22ce" />
+                </linearGradient>
+                <linearGradient id="tileCyan" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#a5f3fc" />
+                  <stop offset="100%" stop-color="#0284c7" />
+                </linearGradient>
+                <linearGradient id="tilePurple" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ede9fe" />
+                  <stop offset="100%" stop-color="#7c3aed" />
+                </linearGradient>
+                <linearGradient id="tileGold" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#fef9c3" />
+                  <stop offset="100%" stop-color="#f59e0b" />
+                </linearGradient>
+              </defs>
+
+              <rect width="480" height="300" fill="url(#wqGradBg)" />
+
+              <g opacity="0.18" stroke="#bae6fd" stroke-width="1.4" fill="none">
+                <rect x="46" y="34" width="42" height="42" rx="8" />
+                <rect x="88" y="34" width="42" height="42" rx="8" />
+                <rect x="130" y="34" width="42" height="42" rx="8" />
+                <rect x="88" y="76" width="42" height="42" rx="8" />
+                <rect x="330" y="168" width="42" height="42" rx="8" />
+                <rect x="372" y="168" width="42" height="42" rx="8" />
+                <rect x="372" y="210" width="42" height="42" rx="8" />
+              </g>
+
+              <circle cx="96" cy="70" r="76" fill="#22d3ee" opacity="0.18" />
+              <circle cx="392" cy="84" r="84" fill="#c084fc" opacity="0.22" />
+
+              <g class="cpw-float-a" transform="translate(64, 76) rotate(-11)">
+                <rect x="0" y="10" width="84" height="84" rx="18" fill="#082f49" opacity="0.65" />
+                <rect x="0" y="0" width="84" height="84" rx="18" fill="url(#tileCyan)" stroke="#ecfeff" stroke-width="2.5" />
+                <rect x="6" y="6" width="72" height="22" rx="10" fill="#ffffff" opacity="0.28" />
+                <text x="42" y="57" text-anchor="middle" fill="#082f49" font-size="44" font-weight="900" font-family="system-ui, sans-serif">W</text>
+              </g>
+
+              <g class="cpw-float-b" transform="translate(174, 48) rotate(7)">
+                <rect x="0" y="10" width="80" height="80" rx="18" fill="#2e1065" opacity="0.65" />
+                <rect x="0" y="0" width="80" height="80" rx="18" fill="url(#tilePurple)" stroke="#f5f3ff" stroke-width="2.5" />
+                <rect x="6" y="6" width="68" height="20" rx="10" fill="#ffffff" opacity="0.28" />
+                <text x="40" y="55" text-anchor="middle" fill="#1e1b4b" font-size="42" font-weight="900" font-family="system-ui, sans-serif">O</text>
+              </g>
+
+              <g class="cpw-float-a" transform="translate(274, 92) rotate(-6)">
+                <rect x="0" y="10" width="82" height="82" rx="18" fill="#451a03" opacity="0.6" />
+                <rect x="0" y="0" width="82" height="82" rx="18" fill="url(#tileGold)" stroke="#fefce8" stroke-width="2.5" />
+                <rect x="6" y="6" width="70" height="21" rx="10" fill="#ffffff" opacity="0.32" />
+                <text x="41" y="56" text-anchor="middle" fill="#451a03" font-size="43" font-weight="900" font-family="system-ui, sans-serif">R</text>
+              </g>
+
+              <g class="cpw-float-b" transform="translate(132, 174) rotate(11)">
+                <rect x="0" y="8" width="74" height="74" rx="16" fill="#082f49" opacity="0.55" />
+                <rect x="0" y="0" width="74" height="74" rx="16" fill="#38bdf8" stroke="#e0f2fe" stroke-width="2.2" />
+                <text x="37" y="50" text-anchor="middle" fill="#082f49" font-size="38" font-weight="900" font-family="system-ui, sans-serif">D</text>
+              </g>
+
+              <g class="cpw-float-a" transform="translate(362, 42) rotate(14)">
+                <rect x="0" y="0" width="68" height="68" rx="16" fill="#a855f7" stroke="#f5d0fe" stroke-width="2.2" />
+                <text x="34" y="47" text-anchor="middle" fill="#ffffff" font-size="36" font-weight="900" font-family="system-ui, sans-serif">?</text>
+              </g>
+
+              <g class="cpw-float-b" transform="translate(242, 198) rotate(-9)">
+                <rect x="0" y="0" width="66" height="66" rx="16" fill="#22d3ee" stroke="#cffafe" stroke-width="2.2" />
+                <text x="33" y="46" text-anchor="middle" fill="#082f49" font-size="34" font-weight="900" font-family="system-ui, sans-serif">Q</text>
+              </g>
+
+              <path d="M406 172l6 15 15 6-15 6-6 15-6-15-15-6 15-6z" fill="#fde047" />
+              <circle cx="52" cy="224" r="7" fill="#facc15" />
+              <circle cx="436" cy="126" r="5.5" fill="#67e8f9" />
+            </svg>
+          </div>
+          <div class="cpw-card-body">
+            <div>
+              <h3 class="cpw-card-title">Word Quest</h3>
+              <p class="cpw-card-subtitle">Solve puzzles. Learn words.</p>
+            </div>
+            <button id="btn-play-word" class="cpw-play-btn cpw-play-word" type="button">Play</button>
+          </div>
+        </article>
+
+        <article class="cpw-game-card kitchen-card">
+          <div class="cpw-art-wrap">
+            <svg viewBox="0 0 480 300" class="cpw-art-svg" role="img" aria-label="Crazy Kitchen cooking illustration">
+              <defs>
+                <linearGradient id="ckGradBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#7c2d12" />
+                  <stop offset="50%" stop-color="#ea580c" />
+                  <stop offset="100%" stop-color="#db2777" />
+                </linearGradient>
+                <linearGradient id="panMetal" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fef3c7" />
+                  <stop offset="48%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#92400e" />
+                </linearGradient>
+                <linearGradient id="hatWhite" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="100%" stop-color="#fde68a" />
+                </linearGradient>
+              </defs>
+
+              <rect width="480" height="300" fill="url(#ckGradBg)" />
+
+              <circle cx="240" cy="176" r="105" fill="#fde047" opacity="0.2" />
+              <circle cx="96" cy="74" r="56" fill="#fda4af" opacity="0.22" />
+              <circle cx="395" cy="72" r="62" fill="#fde047" opacity="0.18" />
+
+              <g class="cpw-float-a">
+                <path d="M196 138c-12-18 9-32-2-50" stroke="#fff7ed" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.82" />
+                <path d="M242 132c-12-20 12-36-2-56" stroke="#fef08a" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.9" />
+                <path d="M286 140c-10-16 9-28-2-44" stroke="#fbcfe8" stroke-width="4.5" stroke-linecap="round" fill="none" opacity="0.82" />
+              </g>
+
+              <g class="cpw-float-b" transform="translate(322, 24)">
+                <ellipse cx="56" cy="84" rx="44" ry="8" fill="#451a03" opacity="0.35" />
+                <circle cx="28" cy="42" r="24" fill="url(#hatWhite)" />
+                <circle cx="54" cy="29" r="28" fill="url(#hatWhite)" />
+                <circle cx="84" cy="42" r="24" fill="url(#hatWhite)" />
+                <rect x="26" y="44" width="60" height="32" rx="6" fill="#fffbeb" />
+                <rect x="23" y="67" width="66" height="15" rx="6" fill="#fb7185" stroke="#ffe4e6" stroke-width="1.5" />
+              </g>
+
+              <g transform="translate(96, 152)">
+                <rect x="218" y="34" width="118" height="20" rx="10" transform="rotate(-14 218 34)" fill="#7c2d12" stroke="#fed7aa" stroke-width="2.2" />
+                <ellipse cx="124" cy="60" rx="112" ry="42" fill="#451a03" opacity="0.65" />
+                <ellipse cx="124" cy="50" rx="110" ry="38" fill="url(#panMetal)" stroke="#fef3c7" stroke-width="2.8" />
+                <ellipse cx="124" cy="50" rx="88" ry="27" fill="#7f1d1d" />
+                <ellipse cx="124" cy="49" rx="74" ry="20" fill="#ea580c" />
+                <circle cx="92" cy="47" r="13" fill="#fde047" />
+                <circle cx="126" cy="54" r="14" fill="#f43f5e" />
+                <circle cx="158" cy="45" r="12" fill="#4ade80" />
+                <circle cx="114" cy="39" r="9" fill="#fffbeb" />
+              </g>
+
+              <g class="cpw-float-a">
+                <circle cx="80" cy="118" r="22" fill="#ef4444" stroke="#fecaca" stroke-width="2.2" />
+                <circle cx="73" cy="111" r="5" fill="#fca5a5" opacity="0.65" />
+                <path d="M80 92c-4 6-11 6-15 3 5 3 9 8 15 8s10-5 15-8c-4 3-11 3-15-3z" fill="#22c55e" />
+              </g>
+
+              <g class="cpw-float-b" transform="translate(384, 174) rotate(28)">
+                <path d="M0 0c20-7 48 4 62 16-16 9-42 15-62 4z" fill="#fb923c" stroke="#ffedd5" stroke-width="2" />
+                <path d="M0 4l-15-9M0 7l-17 2M0 9l-13 11" stroke="#4ade80" stroke-width="3.8" stroke-linecap="round" />
+              </g>
+
+              <g class="cpw-float-a">
+                <polygon points="104,246 150,224 146,268" fill="#facc15" stroke="#fef9c3" stroke-width="2.2" />
+                <circle cx="132" cy="244" r="4" fill="#ca8a04" />
+              </g>
+
+              <path d="M64 56l5 11 11 5-11 5-5 11-5-11-11-5 11-5z" fill="#fef08a" />
+              <circle cx="356" cy="246" r="6.5" fill="#fda4af" />
+            </svg>
+          </div>
+          <div class="cpw-card-body">
+            <div>
+              <h3 class="cpw-card-title">Crazy Kitchen</h3>
+              <p class="cpw-card-subtitle">Cook. Serve. Grow.</p>
+            </div>
+            <button id="btn-play-kitchen" class="cpw-play-btn cpw-play-kitchen" type="button">Play</button>
+          </div>
+        </article>
+      </section>
+
+      <p class="cpw-tagline">Two Games. One World. Endless Fun.</p>
+    </main>
+
+    <!-- Preserved compatibility nodes for existing app.js bindings -->
+    <div class="cpw-compat-hidden" aria-hidden="true">
+      <span id="dash-xp">0 XP</span>
+      <span id="dash-coins">100</span>
+      <span id="dash-level">Lv. 1</span>
+      <span id="xp-rank-label">Rank: Word Apprentice</span>
+      <span id="xp-next-label">0 / 250 XP</span>
+      <div id="dash-xp-bar" style="width:0%"></div>
+      <div id="avatar-stage-dash" class="avatar-frame frame-default">
+        <div id="player-avatar" class="avatar-ring">P1</div>
+      </div>
+      <strong id="profile-name">Player 1</strong>
+      <span id="profile-badges">0/365 levels</span>
+      <span id="streak-chip">1-day streak</span>
+      <span id="avatar-style-chip">Default Avatar</span>
+      <span id="dash-wq-chapter">365 levels</span>
+      <span id="wq-prog-text">0 / 365</span>
+      <div id="wq-prog-bar" style="width:0%"></div>
+      <span id="wq-stars">0 ★</span>
+      <span id="wq-coins">100</span>
+      <span id="kitchen-avatar-chip">Chef Hat Ready</span>
+      <button id="btn-daily-reward" type="button">Daily Reward</button>
+      <button id="btn-daily-challenge" type="button">Daily 5-Q</button>
+      <button id="btn-avatar" type="button">My Avatar</button>
+      <button id="btn-achievements" type="button">Achievements</button>
+      <button id="btn-settings" type="button">Settings</button>
+      <button id="btn-help" type="button">Help</button>
+      <button id="btn-profile" type="button">Stats</button>
+      <button id="btn-avatar-edit" type="button">Edit Avatar</button>
+    </div>
+  </div>
+
+  <div id="view-word" class="view">
+    <header class="sub-topbar">
+      <button id="btn-word-back" class="btn-ghost" type="button">← Hub</button>
+      <span id="wq-header-title" class="sub-title">Word Quest 2.0</span>
+      <div class="stats-bar">
+        <div id="avatar-stage-wq" class="avatar-frame avatar-frame-sm frame-explorer" aria-hidden="true">
+          <span class="avatar-ring-sm">WQ</span>
+        </div>
+        <button id="btn-photo-detective" class="btn-ghost" type="button">Photo Detective</button>
+      </div>
+    </header>
+    <main id="wq-container" class="wq-main"></main>
+  </div>
+
+  <div id="view-kitchen" class="view view-fullscreen">
+    <header class="sub-topbar">
+      <button id="btn-kitchen-back" class="btn-ghost" type="button">← Hub</button>
+      <span class="sub-title">Crazy Kitchen</span>
+      <div class="stats-bar">
+        <div id="avatar-stage-kitchen" class="avatar-frame avatar-frame-sm frame-chef" aria-hidden="true">
+          <span class="avatar-ring-sm">CK</span>
+        </div>
+      </div>
+    </header>
+    <iframe id="kitchen-frame" src="crazy-kitchen/index.html" title="Crazy Kitchen"></iframe>
+  </div>
+
+  <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="word-quest-data.js?v=20261228b"></script>
+  <script src="app.js?v=20261228b"></script>
+  <script src="word-quest.js?v=20261228b"></script>
+</body>
+</html>
