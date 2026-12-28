@@ -104,6 +104,31 @@
     { id: 'pd-4', title: 'Case 04 • Open Folio', clue: 'A bound volume of collected notes, maps, or stories.', answer: 'FOLIO', options: ['FOLIO', 'SCROLL', 'TABLET', 'LEDGER'], svg: '<rect width="260" height="120" fill="#1e1b4b"/><rect x="65" y="25" width="62" height="70" rx="6" fill="#e2e8f0"/><rect x="133" y="25" width="62" height="70" rx="6" fill="#cbd5e1"/>' }
   ];
 
+  // Beginner on-ramp: short, familiar words and child-friendly clues for the first 20 levels.
+  // The existing vocabulary bank and all later level assignments remain intact.
+  const STARTER_PAIRS = [
+    [['CAT','A small pet that says meow.'],['DOG','A friendly pet that barks.']],
+    [['SUN','The bright star we see in the day.'],['SKY','The space above our heads.']],
+    [['RED','The colour of a ripe tomato.'],['BIG','The opposite of small.']],
+    [['CUP','A small container used for a drink.'],['PEN','A tool used to write with ink.']],
+    [['HAT','Something worn on the head.'],['BAG','Something used to carry things.']],
+    [['RUN','To move quickly on your feet.'],['JUMP','To push yourself up into the air.']],
+    [['FISH','An animal that swims in water.'],['BIRD','An animal with feathers and wings.']],
+    [['BOOK','Pages with a story or information.'],['TREE','A tall plant with a trunk and branches.']],
+    [['MILK','A white drink from cows.'],['CAKE','A sweet baked treat.']],
+    [['RAIN','Water drops that fall from clouds.'],['WIND','Moving air that you can feel.']],
+    [['HAPPY','Feeling glad and cheerful.'],['KIND','Being caring and helpful.']],
+    [['SMALL','Little in size; not big.'],['FAST','Moving quickly; not slow.']],
+    [['APPLE','A crunchy fruit that can be red or green.'],['GRAPE','A small round fruit that grows in bunches.']],
+    [['HOUSE','A place where people live.'],['CHAIR','A seat with a back.']],
+    [['WATER','The clear liquid we drink every day.'],['BREAD','Food often made from baked flour.']],
+    [['CLEAN','Not dirty; neat and tidy.'],['SMILE','A happy expression on your face.']],
+    [['FRIEND','Someone you like and trust.'],['FAMILY','People who are closely related to you.']],
+    [['BRIGHT','Full of light; easy to see.'],['QUIET','Making very little noise.']],
+    [['GENTLE','Kind, soft, and careful.'],['CLEVER','Quick to learn or understand.']],
+    [['HONEST','Always telling the truth.'],['BRAVE','Ready to face something difficult.']]
+  ].map(pair => pair.map(([word, meaning]) => ({word, meaning, synonym: '', antonym: '', riddle: meaning})));
+
   function chapterForLevel(lvl) {
     return CHAPTERS.find((c) => lvl >= c.range[0] && lvl <= c.range[1]) || CHAPTERS[CHAPTERS.length - 1];
   }
@@ -127,10 +152,10 @@
       level: i,
       chapter: ch.id,
       chapterName: ch.name,
-      difficulty: difficultyForLevel(i),
+      difficulty: i <= 5 ? 'starter' : i <= 10 ? 'beginner' : i <= 20 ? 'easy' : difficultyForLevel(i),
       mode: modeObj.id,
       isBoss: i === ch.range[1],
-      words: [w0, w1],
+      words: i <= 20 ? STARTER_PAIRS[i - 1] : [w0, w1],
       sentence: sent,
       categorySet: cat,
       explanation: `${w0.word} (${w0.meaning}) — synonym: ${w0.synonym}, opposite: ${w0.antonym}.`

@@ -116,6 +116,7 @@
 
     $('wq-container').innerHTML = `
       <section class="wq-home-hero wq-home-hero-v2">
+        <div class="wq-world-art" aria-hidden="true"><i class="world-sun"></i><i class="world-cloud cloud-one"></i><i class="world-cloud cloud-two"></i><i class="world-mountain mountain-one"></i><i class="world-mountain mountain-two"></i><i class="world-hill hill-one"></i><i class="world-hill hill-two"></i><i class="world-river"></i><i class="world-tree tree-one"></i><i class="world-tree tree-two"></i><i class="world-flower flower-one">✿</i><i class="world-flower flower-two">✿</i></div>
         <div class="wq-hero-copy">
           <span class="eyebrow">YOUR WORD ADVENTURE • CHAPTER ${ch.id}</span>
           <h2>One level at a time. A world of words to discover.</h2>
@@ -273,6 +274,7 @@
 
     $('wq-container').innerHTML = `
       <div class="arena wq-arena-${activeMode}">
+        <div class="arena-scenery" aria-hidden="true"><i class="scene-sun"></i><i class="scene-cloud scene-cloud-a"></i><i class="scene-cloud scene-cloud-b"></i><i class="scene-mountain scene-mountain-a"></i><i class="scene-mountain scene-mountain-b"></i><i class="scene-hill scene-hill-a"></i><i class="scene-hill scene-hill-b"></i><i class="scene-tree scene-tree-a"></i><i class="scene-tree scene-tree-b"></i></div>
         <div class="arena-top">
           <button id="arena-back" class="btn-ghost">← Levels</button>
           <div class="mode-switcher" aria-label="Free Play: switch puzzle mode" title="Free Play: switch puzzle mode">

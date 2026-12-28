@@ -1,13 +1,15 @@
-WORD QUEST V12 — GUIDED ADVENTURE + FREE PLAY
+WORD QUEST V14 — VIBRANT ADVENTURE WORLD + BEGINNER ON-RAMP
 
-This is an upload-ready Word Quest root-file package. It includes:
-- Updated dashboard with one clear Continue Adventure action.
-- Three primary games: Crossword Quest, Word Hunter and Sentence Master.
-- Bonus games moved under “More ways to play”: Word Detective, Word Categories and Word Connect.
-- Guided progression: recommended modes are introduced in stages across the 365-level journey.
-- Free Play: users can replay any unlocked/completed level and switch to any of the six puzzle modes from the in-game mode strip.
-- Chapter map and existing player progress/reward storage are retained.
-- Letter-wheel Crossword Quest from the previous update is retained.
+This is a Word Quest root-file update package. It builds on the V13 hints update.
+
+WHAT CHANGED
+- Reworked the dashboard hero into a bright, colourful storybook landscape: blue sky, sun, clouds, layered mountains, rolling green hills, river and trees. The scene is drawn in CSS and does not rely on external image downloads.
+- Improved contrast and colourful styling for the Continue Adventure button, game cards and progress bar.
+- Added matching illustrated scenery behind the in-game puzzle area, with a different colour atmosphere for each game mode retained.
+- Added an easier beginner vocabulary path for levels 1–20 using familiar, short words and simple clues (CAT, DOG, SUN, SKY, RED, BIG, etc.).
+- Levels 21–365 continue using the existing vocabulary sequence. All 365 levels and 8 chapters remain.
+- Existing V13 hint controls and puzzle modes are retained.
+- Existing progress storage keys and reward flow are unchanged.
 
 UPLOAD STEPS
 1. Extract this ZIP.
@@ -18,19 +20,10 @@ UPLOAD STEPS
    app.js
    word-quest-data.js
    validate-levels.js
-3. Do NOT delete or replace your existing crazy-kitchen/ folder or any of its assets.
-4. Commit and push. The index cache version is 20261227c.
+3. Keep your existing crazy-kitchen/ folder and all its assets untouched.
+4. Commit and push. index.html cache version is 20261228a.
 
-PROGRESSION DESIGN
-- Levels 1–20: Crossword Quest (guided introduction)
-- Levels 21–40: Word Hunter
-- Levels 41–60: Sentence Master
-- Levels 61–80: Word Detective
-- Levels 81–100: Word Categories
-- Levels 101–365: rotating mix of the five guided modes
-- Any listed mode can still be selected manually in Free Play.
-
-NOTES
-- Existing 365-level data and app.js are included unchanged from the supplied v11 project package.
-- Crazy Kitchen is intentionally not included in this Word Quest-only patch. Keep your currently working crazy-kitchen/ folder in GitHub.
-- This package does not alter saved progress keys or reset player data.
+IMPORTANT
+- This is a Word Quest-only patch, not a complete Crazy Kitchen project backup.
+- The first 20 levels use simple starter words and clues; from level 21 the existing 60-word vocabulary bank continues.
+- JavaScript syntax and the included level-data validator were run successfully. Live mobile-browser interaction testing has not yet been performed.
