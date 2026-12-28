@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Kitchen Dash · V20</title>
+<title>Crazy Kitchen 3D — Kitchen Dash · V21</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -324,6 +324,46 @@ html,body{background:#10263b}
 #controls{max-width:920px;margin:auto;left:10px;right:10px}
 @media(max-width:520px){.panel{padding:15px;border-radius:22px}.mode-choices{gap:7px}.mode-btn{min-height:108px;padding:10px 5px;font-size:10px}.mode-btn small{font-size:9px}.panel h1{font-size:34px}.tab-btn{font-size:10px}}
 
+
+/* V21: 2x2 game lobby, clear in-game action hierarchy and readable order prompts. */
+.mode-choices{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 14px}
+.mode-btn{min-height:132px!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 10px!important;font-size:14px!important;border-radius:21px!important;position:relative;overflow:hidden}
+.mode-btn::before{font-size:34px!important;margin:0!important;line-height:1.05!important}
+.mode-btn:nth-child(1){background:linear-gradient(145deg,#ff875e,#d94d65)!important;border-color:#ffd1a5!important}
+.mode-btn:nth-child(2){background:linear-gradient(145deg,#477ee8,#4b46a8)!important;border-color:#b8caff!important}
+.mode-btn:nth-child(3){background:linear-gradient(145deg,#17a985,#08745f)!important;border-color:#a8ffe2!important}
+.mode-btn:nth-child(4){background:linear-gradient(145deg,#f4b83f,#d87528)!important;border-color:#ffe8a5!important}
+.mode-btn.selected{outline:4px solid #fff4b4;outline-offset:1px;filter:saturate(1.12);box-shadow:0 7px 0 #75431e,0 0 0 4px #ffe28b55!important}
+.mode-btn small{font-size:10.5px!important;max-width:180px;line-height:1.35!important;color:#fff!important}
+.mode-btn.selected small{color:#4b2a10!important}
+.lobby-intro{background:linear-gradient(110deg,#fff0c5,#d9f7ec)!important;color:#244b5b!important;border:2px solid #fff!important;font-size:13px!important}
+.lobby-intro strong{color:#c25339!important;letter-spacing:.6px}
+#bubbles{z-index:17!important;overflow:visible}
+.bubble{z-index:18;min-width:90px;max-width:170px;padding:7px 10px 8px!important;border-width:2px!important;white-space:normal!important;line-height:1.15;pointer-events:auto!important;touch-action:manipulation;box-shadow:0 4px 0 #7c481f,0 8px 18px #0008!important}
+.bubble .bubble-action{display:block;margin-top:5px;padding:4px 7px;border-radius:8px;background:#173d58;color:#fff;font-size:9px;font-weight:1000;letter-spacing:.45px;text-align:center;border:1px solid #ffffff70}
+.bubble.ready .bubble-action{background:#075b40;color:#eafff4}
+.bubble.bill .bubble-action{background:#7c3e08;color:#fff7d5}
+.bubble.dirty .bubble-action{background:#334155;color:#fff}
+.bubble .pat-bar{margin-top:5px}
+#popups{z-index:7!important}
+#chefTag{z-index:8!important}
+#spotlightBanner{z-index:19!important}
+#eventRibbon{z-index:19!important;top:17%}
+#kitchenDock{z-index:20!important;top:104px;max-width:min(94vw,760px)}
+#kitchenDock:has(.cook-card){pointer-events:auto!important}
+.cook-card{min-height:62px;min-width:155px;position:relative;z-index:21}
+#toast{z-index:24!important;bottom:calc(76px + env(safe-area-inset-bottom))}
+@media(max-width:520px){
+ .mode-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .mode-btn{min-height:116px!important;padding:11px 7px!important;font-size:12px!important}
+ .mode-btn::before{font-size:30px!important}
+ .mode-btn small{font-size:9px!important}
+ #kitchenDock{top:112px;max-width:96vw}
+ .cook-card{min-width:138px;max-width:46vw;min-height:58px;padding:7px 8px;font-size:10px}
+ .bubble{max-width:145px;font-size:10px;padding:6px 8px!important}
+ #eventRibbon{top:20%;font-size:11px;padding:8px 10px}
+}
+
 </style>
 </head>
 <body>
@@ -374,11 +414,12 @@ html,body{background:#10263b}
     </div>
 
     <div id="tabPlay">
-            <div class="lvl-meta" style="text-align:center;background:linear-gradient(120deg,#173e50,#352b4c);border-color:#ffd16666"><strong style="color:#ffe082">YOUR KITCHEN. YOUR CHALLENGE.</strong><br><span>Every order is a quick cooking challenge — nail the timing to earn bonus coins.</span></div>
+            <div class="lvl-meta lobby-intro" style="text-align:center"><strong>CHOOSE YOUR KITCHEN ADVENTURE</strong><br><span>Cook under pressure, master precision recipes, or build your restaurant empire.</span></div>
       <div class="mode-choices">
         <button type="button" class="mode-btn selected" data-mode="dash">🍳 Kitchen Dash<small>Cook · time it · plate · serve</small></button>
         <button type="button" class="mode-btn" data-mode="cook">👨‍🍳 Master Chef<small>Prep · precision cooking · burn risk</small></button>
         <button type="button" class="mode-btn" data-mode="rush">⚡ Rush Hour<small>Fast orders · extra coin bonus</small></button>
+        <button type="button" class="mode-btn empire-tile" data-open-tab="world">🏡 Restaurant Empire<small>Unlock venues · upgrade · expand</small></button>
       </div>
       <div class="choices">
         <button class="choice selected" data-kind="male"><div class="avatar">&#128104;&#8205;&#127859;</div><strong>Male Chef</strong></button>
@@ -1309,7 +1350,7 @@ function renderKitchenDock(forceRebuild = false) {
       card.type = 'button';
       card.className = 'cook-card' + (job.burnt ? ' burnt' : job.done ? ' ready' : '');
       card.dataset.stationKey = job.stationKey;
-      const badgeTxt = job.burnt ? 'SCRAP' : job.done ? (job.needsFinish ? meta.finish.toUpperCase() : 'READY') : '0%';
+      const badgeTxt = job.burnt ? 'SCRAP' : job.done ? (job.needsFinish ? `TAP ${meta.finish.toUpperCase()}` : 'TAP TO SERVE') : 'COOKING';
       card.innerHTML = `
         <div>
           <div>${meta.label} <span style="opacity:.8">(${job.stationKey === 'fry' ? 'Fry' : 'Tawa'}${qLen ? ' +' + qLen : ''})</span></div>
@@ -1577,6 +1618,11 @@ function renderShop() {
 
 document.querySelectorAll('.mode-btn').forEach(b => {
   b.onclick = () => {
+    if (b.dataset.openTab) {
+      showTab(b.dataset.openTab);
+      toast('Build your restaurant empire · unlock venues and upgrades!');
+      return;
+    }
     gameplayMode = b.dataset.mode === 'cook' ? 'cook' : b.dataset.mode === 'rush' ? 'rush' : 'dash';
     document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q === b));
     saveGame();
@@ -2295,10 +2341,15 @@ function projectBubbles() {
     if (c._bubbleSig !== sig) {
       c._bubbleSig = sig;
       c.bubble.className = 'bubble' + (c.isVip ? ' vip' : '') + (c.isCritic ? ' critic' : '') + (stateCls ? ' ' + stateCls : '');
+      const actionText = c.state === 'waiting_order' ? 'TAP TO START ORDER' :
+        c.state === 'prepping' ? 'TAP TO PREP' : c.state === 'queued' ? 'IN THE QUEUE' :
+        c.state === 'cooking' ? 'TAP TO BOOST' : c.state === 'burnt' ? 'TAP TO RESTART' :
+        c.state === 'ready' ? '▶ SERVE NOW' : c.state === 'bill' ? '₹ COLLECT PAYMENT' :
+        c.state === 'dirty' ? 'CLEAN TABLE' : 'GUEST ENJOYING';
       if (showPat) {
-        c.bubble.innerHTML = `<div>${label}</div><div class="pat-bar"><div class="pat-fill" style="width:${pPct}%;background:${pCol}"></div></div>`;
+        c.bubble.innerHTML = `<div>${label}</div><div class="bubble-action">${actionText}</div><div class="pat-bar"><div class="pat-fill" style="width:${pPct}%;background:${pCol}"></div></div>`;
       } else {
-        c.bubble.textContent = label;
+        c.bubble.innerHTML = `<div>${label}</div><div class="bubble-action">${actionText}</div>`;
       }
     }
   }
