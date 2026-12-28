@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#080f22" />
   <title>Crazy Play World</title>
-  <link rel="stylesheet" href="styles.css?v=20261228b" />
+  <link rel="stylesheet" href="styles.css?v=20261228c" />
   <style>
-    /* Launcher-specific refinements (scoped to dashboard so sub-views stay intact) */
+    /* Launcher-specific layout (scoped so sub-views keep their own styles) */
     #view-dashboard.cpw-launcher {
       position: relative;
       min-height: 100dvh;
@@ -15,7 +15,7 @@
       flex-direction: column;
       justify-content: center;
       align-items: center;
-      gap: 22px;
+      gap: 20px;
       overflow: hidden;
       background:
         radial-gradient(ellipse 68% 45% at 18% 12%, rgba(34, 211, 238, 0.22), transparent 60%),
@@ -31,18 +31,28 @@
       box-sizing: border-box;
     }
 
-    /* Make sure inactive views stay hidden even if CSS priority differs */
-    .view {
+    /* Clean view switching without !important overrides fighting styles.css */
+    .view:not(.active) {
       display: none;
     }
-    .view.active {
-      display: block;
-    }
+
     #view-dashboard.view.active.cpw-launcher {
       display: flex;
     }
 
-    /* Subtle playful arcade grid & floating ambient shapes to fill empty space cleanly */
+    #view-kitchen.view.active.view-fullscreen {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+    }
+
+    #view-kitchen iframe {
+      flex: 1;
+      width: 100%;
+      border: 0;
+    }
+
+    /* Subtle playful arcade grid & floating ambient shapes */
     .cpw-bg-layer {
       position: absolute;
       inset: 0;
@@ -318,7 +328,6 @@
 </head>
 <body>
   <div id="view-dashboard" class="view active cpw-launcher">
-    <!-- Subtle arcade/world background layer to fill empty screen space nicely -->
     <div class="cpw-bg-layer" aria-hidden="true">
       <div class="cpw-bg-grid"></div>
       <svg class="cpw-bg-svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
@@ -339,7 +348,6 @@
     </div>
 
     <header class="cpw-header">
-      <!-- Crazy Play World emblem logo -->
       <svg viewBox="0 0 48 48" width="38" height="38" aria-hidden="true">
         <defs>
           <linearGradient id="cpwBadgeBg" x1="0" y1="0" x2="1" y2="1">
@@ -377,15 +385,15 @@
                   <stop offset="45%" stop-color="#1d4ed8" />
                   <stop offset="100%" stop-color="#7e22ce" />
                 </linearGradient>
-                <linearGradient id="tileCyan" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="wqTileCyan" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#67e8f9" />
                   <stop offset="100%" stop-color="#0284c7" />
                 </linearGradient>
-                <linearGradient id="tilePurple" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="wqTilePurple" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#ddd6fe" />
                   <stop offset="100%" stop-color="#7c3aed" />
                 </linearGradient>
-                <linearGradient id="tileGold" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="wqTileGold" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#fef08a" />
                   <stop offset="100%" stop-color="#f59e0b" />
                 </linearGradient>
@@ -410,19 +418,19 @@
 
               <g transform="translate(68, 72) rotate(-11)">
                 <rect x="0" y="8" width="76" height="76" rx="16" fill="#082f49" opacity="0.55" />
-                <rect x="0" y="0" width="76" height="76" rx="16" fill="url(#tileCyan)" stroke="#ecfeff" stroke-width="2" />
+                <rect x="0" y="0" width="76" height="76" rx="16" fill="url(#wqTileCyan)" stroke="#ecfeff" stroke-width="2" />
                 <text x="38" y="51" text-anchor="middle" fill="#082f49" font-size="40" font-weight="900" font-family="system-ui, sans-serif">W</text>
               </g>
 
               <g transform="translate(166, 46) rotate(7)">
                 <rect x="0" y="8" width="72" height="72" rx="16" fill="#2e1065" opacity="0.55" />
-                <rect x="0" y="0" width="72" height="72" rx="16" fill="url(#tilePurple)" stroke="#f3e8ff" stroke-width="2" />
+                <rect x="0" y="0" width="72" height="72" rx="16" fill="url(#wqTilePurple)" stroke="#f3e8ff" stroke-width="2" />
                 <text x="36" y="49" text-anchor="middle" fill="#1e1b4b" font-size="38" font-weight="900" font-family="system-ui, sans-serif">O</text>
               </g>
 
               <g transform="translate(256, 86) rotate(-6)">
                 <rect x="0" y="8" width="74" height="74" rx="16" fill="#451a03" opacity="0.5" />
-                <rect x="0" y="0" width="74" height="74" rx="16" fill="url(#tileGold)" stroke="#fef9c3" stroke-width="2" />
+                <rect x="0" y="0" width="74" height="74" rx="16" fill="url(#wqTileGold)" stroke="#fef9c3" stroke-width="2" />
                 <text x="37" y="50" text-anchor="middle" fill="#451a03" font-size="39" font-weight="900" font-family="system-ui, sans-serif">R</text>
               </g>
 
@@ -465,12 +473,12 @@
                   <stop offset="50%" stop-color="#ea580c" />
                   <stop offset="100%" stop-color="#db2777" />
                 </linearGradient>
-                <linearGradient id="panMetal" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id="ckPanMetal" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#fef3c7" />
                   <stop offset="48%" stop-color="#f59e0b" />
                   <stop offset="100%" stop-color="#92400e" />
                 </linearGradient>
-                <linearGradient id="hatWhite" x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id="ckHatWhite" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#ffffff" />
                   <stop offset="100%" stop-color="#fde68a" />
                 </linearGradient>
@@ -490,9 +498,9 @@
 
               <g class="cpw-float-b" transform="translate(322, 24)">
                 <ellipse cx="56" cy="84" rx="44" ry="8" fill="#451a03" opacity="0.35" />
-                <circle cx="28" cy="42" r="24" fill="url(#hatWhite)" />
-                <circle cx="54" cy="29" r="28" fill="url(#hatWhite)" />
-                <circle cx="84" cy="42" r="24" fill="url(#hatWhite)" />
+                <circle cx="28" cy="42" r="24" fill="url(#ckHatWhite)" />
+                <circle cx="54" cy="29" r="28" fill="url(#ckHatWhite)" />
+                <circle cx="84" cy="42" r="24" fill="url(#ckHatWhite)" />
                 <rect x="26" y="44" width="60" height="32" rx="6" fill="#fffbeb" />
                 <rect x="23" y="67" width="66" height="15" rx="6" fill="#fb7185" stroke="#ffe4e6" stroke-width="1.5" />
               </g>
@@ -500,7 +508,7 @@
               <g transform="translate(96, 152)">
                 <rect x="218" y="34" width="118" height="20" rx="10" transform="rotate(-14 218 34)" fill="#7c2d12" stroke="#fed7aa" stroke-width="2.2" />
                 <ellipse cx="124" cy="60" rx="112" ry="42" fill="#451a03" opacity="0.65" />
-                <ellipse cx="124" cy="50" rx="110" ry="38" fill="url(#panMetal)" stroke="#fef3c7" stroke-width="2.8" />
+                <ellipse cx="124" cy="50" rx="110" ry="38" fill="url(#ckPanMetal)" stroke="#fef3c7" stroke-width="2.8" />
                 <ellipse cx="124" cy="50" rx="88" ry="27" fill="#7f1d1d" />
                 <ellipse cx="124" cy="49" rx="74" ry="20" fill="#ea580c" />
                 <circle cx="92" cy="47" r="13" fill="#fde047" />
@@ -598,7 +606,8 @@
         </div>
       </div>
     </header>
-    <iframe id="kitchen-frame" src="crazy-kitchen/index.html" title="Crazy Kitchen"></iframe>
+    <!-- Lazy-loaded on first tap so initial mobile load stays fast -->
+    <iframe id="kitchen-frame" data-src="crazy-kitchen/index.html" src="about:blank" title="Crazy Kitchen"></iframe>
   </div>
 
   <div id="modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
@@ -611,27 +620,43 @@
     </div>
   </div>
 
-  <script src="word-quest-data.js?v=20261228b"></script>
-  <script src="app.js?v=20261228b"></script>
-  <script src="word-quest.js?v=20261228b"></script>
+  <script src="word-quest-data.js?v=20261228c"></script>
+  <script src="app.js?v=20261228c"></script>
+  <script src="word-quest.js?v=20261228c"></script>
   <script>
-    // Safe fallback navigation in case app.js bindings were delayed or blocked
     (function () {
-      function showView(id) {
+      function loadKitchenIfNeeded() {
+        var frame = document.getElementById('kitchen-frame');
+        if (!frame) return;
+        var src = frame.getAttribute('src');
+        var dataSrc = frame.getAttribute('data-src');
+        if ((!src || src === 'about:blank') && dataSrc) {
+          frame.setAttribute('src', dataSrc);
+        }
+      }
+
+      function showView(viewId) {
         var views = document.querySelectorAll('.view');
         for (var i = 0; i < views.length; i++) {
           views[i].classList.remove('active');
         }
-        var target = document.getElementById(id);
+        var target = document.getElementById(viewId);
         if (target) {
           target.classList.add('active');
         }
+        if (viewId === 'view-kitchen') {
+          loadKitchenIfNeeded();
+        }
       }
 
-      function bindNav(btnId, viewId) {
+      // Single fallback listener per button: only acts if app.js didn't already switch the view
+      function bindFallback(btnId, viewId) {
         var btn = document.getElementById(btnId);
         if (!btn) return;
         btn.addEventListener('click', function () {
+          if (viewId === 'view-kitchen') {
+            loadKitchenIfNeeded();
+          }
           setTimeout(function () {
             var active = document.querySelector('.view.active');
             if (!active || active.id !== viewId) {
@@ -641,10 +666,10 @@
         });
       }
 
-      bindNav('btn-play-word', 'view-word');
-      bindNav('btn-play-kitchen', 'view-kitchen');
-      bindNav('btn-word-back', 'view-dashboard');
-      bindNav('btn-kitchen-back', 'view-dashboard');
+      bindFallback('btn-play-word', 'view-word');
+      bindFallback('btn-play-kitchen', 'view-kitchen');
+      bindFallback('btn-word-back', 'view-dashboard');
+      bindFallback('btn-kitchen-back', 'view-dashboard');
     })();
   </script>
 </body>
