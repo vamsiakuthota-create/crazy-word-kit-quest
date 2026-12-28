@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Kitchen Dash · V19</title>
+<title>Crazy Kitchen 3D — Kitchen Dash · V20</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -290,6 +290,39 @@ html,body{background:#10263b}
 #toast{background:linear-gradient(110deg,#163d56,#285e72);border:1px solid #a8f4df;color:#fff7d8}
 #eventRibbon{background:linear-gradient(110deg,#ff7b54,#ffbd59);color:#452308;border:2px solid #fff0b9}
 @media(max-width:520px){#hint{top:48px;font-size:9px;padding:6px 11px}#kitchenDock{top:91px}.cook-card{min-width:126px;padding:7px 8px;font-size:10px}.cook-bar{width:58px}#topbar .pill{font-size:9px;padding:6px 8px}#controls{bottom:max(8px,env(safe-area-inset-bottom))}#controls button{min-height:39px;padding:8px 10px}.panel{border-radius:22px}}
+
+
+/* V20 interface: make mode selection feel like a game lobby, not a settings dialog. */
+#selector{background:radial-gradient(ellipse at 50% 8%,#9ce7df 0%,#3b9eb5 30%,#1b4562 66%,#0b1d31 100%)}
+.panel{width:min(560px,100%);padding:clamp(17px,4vw,25px);background:linear-gradient(155deg,#fff4d8 0%,#ffe0ad 23%,#fff0d0 24%,#fff7e5 100%);border:3px solid #fff;border-radius:28px;color:#19344a;box-shadow:0 22px 70px #001a2dcc,inset 0 0 0 4px #f7b45e}
+.panel h1{font-size:clamp(32px,8vw,48px);line-height:1.02;margin:0 0 8px;color:#173d58;background:none;-webkit-text-fill-color:#173d58;text-shadow:0 3px 0 #ffd27a,0 7px 14px #9b593955}
+.panel p{color:#456276;font-size:13px;font-weight:700}
+.tabs{gap:8px;margin:15px 0}
+.tab-btn{background:#d8edf0;color:#24485d;border:2px solid #b4d9df;border-radius:13px;padding:10px 7px;font-weight:900}
+.tab-btn.active{background:linear-gradient(180deg,#ffe17c,#ffad45);color:#56300b;border-color:#fff;box-shadow:0 4px 0 #d07b34}
+.mode-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.mode-btn{min-width:0;min-height:116px;padding:13px 8px;background:linear-gradient(155deg,#2e7792,#17435f);border:2px solid #8fdde0;border-radius:19px;box-shadow:0 6px 0 #0c2b43,0 12px 18px #17344a33;color:#fff;font-size:12px;font-weight:1000}
+.mode-btn::before{display:block;font-size:28px;line-height:1.25;margin-bottom:5px}
+.mode-btn:nth-child(1)::before{content:'⚡'}
+.mode-btn:nth-child(2)::before{content:'👨‍🍳'}
+.mode-btn:nth-child(3)::before{content:'🏡'}
+.mode-btn.selected{background:linear-gradient(155deg,#fff0a5,#ffad45);border-color:#fff;color:#53300d;box-shadow:0 6px 0 #c56b2b,0 0 0 3px #ffcf6a66}
+.mode-btn small{font-size:10px;color:#e3f8f7;line-height:1.35}
+.mode-btn.selected small{color:#704414}
+.choices .choice{background:#e3f3ed;color:#244b4b;border:2px solid #b6dfcf}
+.choices .choice.selected{background:#c8f6e4;border-color:#35b98d;color:#124b3b}
+.lvl-meta,.inst-box{background:#e7f2f1;color:#274b5d;border:1px solid #b7d8d8}
+.lvl-meta strong,.inst-box h3{color:#c15b36}
+.shop-item{background:#e8f2f2;border:1px solid #c5dddd;color:#24485d}
+.shop-item strong{color:#173d58}.shop-item small{color:#547184}
+.lvl-btn{background:#dcebed;color:#24485d;border:1px solid #b4d5d9}
+.lvl-btn.active{background:#ffca62;color:#56300b;border-color:#fff}
+#start{font-size:15px;letter-spacing:.6px;min-height:48px}
+#topbar{max-width:980px;margin:auto;left:8px;right:8px}
+.pill{backdrop-filter:blur(8px)}
+#hint{max-width:min(780px,94vw);white-space:normal;line-height:1.25}
+#controls{max-width:920px;margin:auto;left:10px;right:10px}
+@media(max-width:520px){.panel{padding:15px;border-radius:22px}.mode-choices{gap:7px}.mode-btn{min-height:108px;padding:10px 5px;font-size:10px}.mode-btn small{font-size:9px}.panel h1{font-size:34px}.tab-btn{font-size:10px}}
 
 </style>
 </head>
@@ -586,8 +619,8 @@ const bubblesEl = document.querySelector('#bubbles');
 const popupsEl = document.querySelector('#popups');
 const kitchenDockEl = document.querySelector('#kitchenDock');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9bc4d2);
-scene.fog = new THREE.Fog(0x9bc4d2, 18, 38);
+scene.background = new THREE.Color(0x79cfe3);
+scene.fog = new THREE.Fog(0x9edce9, 24, 48);
 
 const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 100);
 let renderer;
@@ -610,8 +643,8 @@ sun.shadow.mapSize.set(1024, 1024);
 scene.add(sun);
 
 const M = (c, r = .8) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-const floorMat = M(0xb9a58a), wallMat = M(0xe7d9c4), woodMat = M(0x80512f), darkMat = M(0x4c3021);
-const metalMat = M(0x697982, .35), redMat = M(0xb94c38), steelMat = M(0x9ba9ae, .3), greenMat = M(0x397c58);
+const floorMat = M(0xf5d9a7), wallMat = M(0xffedcf), woodMat = M(0x9b5939), darkMat = M(0x253b54);
+const metalMat = M(0x69a9b7, .35), redMat = M(0xf16b59), steelMat = M(0xc5e3e6, .3), greenMat = M(0x36b98b);
 
 function box(p, x, y, z, a, b, c, m) {
   const o = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m);
@@ -712,7 +745,80 @@ for(const x of [-7.25,7.25]){
   const leaves=new THREE.Group(); leaves.position.set(x,3.12,-3.4); scene.add(leaves);
   for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),M(0x34865a));leaf.position.set((i-2)*.11,-.16-Math.abs(i-2)*.035,0);leaf.scale.set(.6,1.6,.55);leaf.rotation.z=(i-2)*.22;leaves.add(leaf);}
 }
-const featureGlow=new THREE.PointLight(0xffa94d,.35,9);featureGlow.position.set(0,2.4,-4.8);scene.add(featureGlow);
+
+const featureGlow=new THREE.PointLight(0xffa94d,.55,11);featureGlow.position.set(0,2.4,-4.8);scene.add(featureGlow);
+
+// V20: a real in-scene visual refresh — colourful diner fascia, illustrated food signs,
+// ingredient displays, striped service awning and a patterned customer walkway.
+const v20 = {
+  coral:M(0xff725e,.42), mint:M(0x35c9a2,.42), lemon:M(0xffd166,.42), sky:M(0x66c9e8,.38), berry:M(0xb86bd5,.42), cream:M(0xfff2d2,.65),
+  navy:M(0x203b57,.5), leaf:M(0x27865b,.6), tomato:M(0xef594b,.45)
+};
+// Floor runner with playful alternating tiles, clearly visible from the overview camera.
+for(let i=0;i<9;i++){
+  const x=-3.2+i*.8;
+  box(scene,x,.035,5.9,.72,.035,.82,i%2?v20.coral:v20.lemon);
+  box(scene,x,.057,5.9,.42,.012,.52,v20.cream);
+}
+// Bright restaurant fascia and scalloped awning above the service counter.
+box(scene,0,3.72,-7.05,8.8,.34,.28,v20.coral);
+box(scene,0,3.48,-6.98,8.9,.12,.35,v20.cream);
+for(let i=0;i<12;i++){
+  const x=-4.15+i*.75;
+  const stripe=box(scene,x,3.31,-6.72,.72,.34,.16,i%2?v20.coral:v20.cream);
+  stripe.rotation.x=-.16;
+  const scallop=new THREE.Mesh(new THREE.SphereGeometry(.19,12,8),i%2?v20.coral:v20.cream);
+  scallop.scale.set(1,.55,.45);scallop.position.set(x,3.12,-6.67);scene.add(scallop);
+}
+// Back-wall food medallions: dimensional plate, food and garnish rather than flat placeholder art.
+function foodMedallion(x,z,color,label,kind){
+  const g=new THREE.Group();g.position.set(x,2.38,z);scene.add(g);
+  cyl(g,0,0,0,.56,.56,.12,v20.cream,32);
+  cyl(g,0,0,.075,.45,.45,.035,M(color,.48),32);
+  if(kind==='idli'){
+    for(const [dx,dz] of [[-.16,-.1],[.15,-.1],[0,.16]]){const dum=new THREE.Mesh(new THREE.SphereGeometry(.16,16,12),M(0xfffdf0,.65));dum.position.set(dx,.12,dz);dum.scale.y=.62;g.add(dum);}
+  } else if(kind==='dosa'){
+    const roll=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.56,20),M(0xd98a32,.5));roll.rotation.z=Math.PI/2;roll.position.y=.12;g.add(roll);
+  } else if(kind==='vada'){
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.2,.105,12,24),M(0x9b5128,.55));ring.position.y=.12;g.add(ring);
+  } else {
+    const bowl=cyl(g,0,.08,0,.27,.2,.12,M(0xe2a23d,.45),24);
+    for(let i=0;i<7;i++){const dot=new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),i%2?v20.leaf:v20.tomato);dot.position.set(Math.cos(i)*.16,.2,Math.sin(i)*.16);g.add(dot);}
+  }
+  const c=document.createElement('canvas');c.width=256;c.height=72;const ctx=c.getContext('2d');
+  ctx.fillStyle='#203b57';ctx.fillRect(0,0,256,72);ctx.fillStyle='#fff4d6';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(label,128,48);
+  const tag=new THREE.Mesh(new THREE.PlaneGeometry(1.05,.29),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));tag.position.set(0,-.78,.1);g.add(tag);
+}
+foodMedallion(-5.35,-7.05,0xffb94e,'DOSA','dosa');
+foodMedallion(-1.8,-7.05,0x70d6b1,'IDLI','idli');
+foodMedallion(1.8,-7.05,0xff9b73,'VADA','vada');
+foodMedallion(5.35,-7.05,0x8bcdeb,'MEALS','meals');
+// Ingredient shelf on the left: colourful jars, spice tins and produce props.
+box(scene,-8.55,2.35,-1.1,.22,1.65,4.4,v20.navy);
+for(let row=0;row<2;row++){
+  box(scene,-8.35,1.68+row*.9,-1.1,.36,.1,4.15,v20.lemon);
+  for(let j=0;j<6;j++){
+    const z=-2.7+j*.64, col=[0xff8a65,0x59c7a2,0x76c9e8,0xe6a94b,0xb77bdb,0xf5d6a2][j];
+    cyl(scene,-8.25,1.98+row*.9,z,.16,.16,.48,M(col,.38),16);
+    cyl(scene,-8.25,2.24+row*.9,z,.17,.17,.06,v20.cream,16);
+  }
+}
+// Hanging herb baskets and produce bowls add scale and colour to the room.
+for(const [x,z,col] of [[-7.65,-4.1,0x35a66f],[7.55,-3.8,0x46b878],[-7.55,2.5,0xff785d],[7.55,2.4,0xffc04d]]){
+  cyl(scene,x,2.72,z,.27,.2,.22,M(0xb76b43,.6),16);
+  for(let k=0;k<5;k++){
+    const fruit=new THREE.Mesh(new THREE.SphereGeometry(.12,12,9),M(col,.4));
+    fruit.position.set(x+Math.cos(k*1.25)*.18,2.88,z+Math.sin(k*1.25)*.18);scene.add(fruit);
+  }
+}
+// Coloured station headers make the two cooking lanes instantly recognisable.
+for(const [x,col,label] of [[-2.5,0xff815f,'TAWA'],[2.5,0x39c7a0,'FRY']]){
+  box(scene,x,2.35,-4.42,2.15,.5,.12,M(col,.35));
+  const c=document.createElement('canvas');c.width=512;c.height=120;const ctx=c.getContext('2d');
+  ctx.fillStyle=label==='TAWA'?'#ff815f':'#39c7a0';ctx.fillRect(0,0,512,120);ctx.fillStyle='#17354b';ctx.font='bold 76px Arial';ctx.textAlign='center';ctx.fillText(label,256,88);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.85,.43),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));sign.position.set(x,2.35,-4.345);scene.add(sign);
+}
+
 
 const fxParticles = [];
 const particleGeo = new THREE.SphereGeometry(0.14, 10, 8);
