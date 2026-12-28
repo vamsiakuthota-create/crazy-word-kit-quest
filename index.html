@@ -100,18 +100,40 @@
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" width="36" height="36">
-            <defs>
-              <linearGradient id="bmGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#22d3ee"/>
-                <stop offset="55%" stop-color="#8b5cf6"/>
-                <stop offset="100%" stop-color="#facc15"/>
-              </linearGradient>
-            </defs>
-            <rect x="2" y="2" width="36" height="36" rx="11" fill="#101a35" stroke="url(#bmGrad)" stroke-width="2.4"/>
-            <path d="M12 14h16M12 20h11M12 26h16" stroke="#e2e8f0" stroke-width="2.8" stroke-linecap="round"/>
-            <circle cx="29" cy="26" r="3.5" fill="#facc15"/>
-          </svg>
+          <svg viewBox="0 0 640 300" class="art-svg" role="img" aria-label="Colourful Word Quest puzzle adventure">
+  <defs>
+    <linearGradient id="wqScene" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102b69"/><stop offset=".55" stop-color="#4935a8"/><stop offset="1" stop-color="#087e9b"/>
+    </linearGradient>
+    <linearGradient id="wqTile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7b2"/><stop offset="1" stop-color="#ffbd4a"/>
+    </linearGradient>
+    <filter id="wqShadow"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-opacity=".3"/></filter>
+  </defs>
+  <rect width="640" height="300" rx="24" fill="url(#wqScene)"/>
+  <circle cx="530" cy="54" r="76" fill="#8be9ff" opacity=".12"/>
+  <circle cx="95" cy="250" r="105" fill="#ffca65" opacity=".1"/>
+  <path d="M0 240 Q150 190 300 242 T640 225 V300 H0Z" fill="#12245b" opacity=".55"/>
+  <g opacity=".8" fill="#fff"><path d="M80 48l7 17 18 7-18 7-7 18-7-18-18-7 18-7z"/><path d="M550 170l5 12 13 5-13 5-5 13-5-13-13-5 13-5z"/></g>
+  <g filter="url(#wqShadow)" transform="translate(110 62) rotate(-8 72 72)">
+    <rect width="142" height="142" rx="24" fill="#13b8c9" stroke="#a5f3fc" stroke-width="5"/>
+    <rect x="12" y="12" width="118" height="118" rx="17" fill="#087d9a"/>
+    <text x="71" y="103" text-anchor="middle" font-family="Arial,sans-serif" font-size="88" font-weight="900" fill="#fff">W</text>
+  </g>
+  <g filter="url(#wqShadow)" transform="translate(270 106) rotate(7 62 62)">
+    <rect width="124" height="124" rx="22" fill="#f7b83f" stroke="#fff0a8" stroke-width="5"/>
+    <rect x="11" y="11" width="102" height="102" rx="15" fill="#d87919"/>
+    <text x="62" y="89" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="#fff">Q</text>
+  </g>
+  <g filter="url(#wqShadow)" transform="translate(420 46) rotate(8 64 64)">
+    <rect width="128" height="128" rx="22" fill="#b58aff" stroke="#e9ddff" stroke-width="5"/>
+    <rect x="11" y="11" width="106" height="106" rx="15" fill="#7046cb"/>
+    <text x="64" y="91" text-anchor="middle" font-family="Arial,sans-serif" font-size="76" font-weight="900" fill="#fff">?</text>
+  </g>
+  <g fill="#fff" font-family="Arial,sans-serif" font-weight="800">
+    <text x="320" y="274" text-anchor="middle" font-size="22" letter-spacing="5">WORD • CLUES • DISCOVER</text>
+  </g>
+</svg>
         </div>
         <div>
           <h1>Crazy Play World</h1>
@@ -178,22 +200,45 @@
       <section class="cards-grid">
         <article class="game-card word-card">
           <div class="card-art">
-            <svg viewBox="0 0 400 130" class="art-svg" aria-hidden="true">
-              <defs>
-                <linearGradient id="wqBg" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#0e7490"/>
-                  <stop offset="55%" stop-color="#2563eb"/>
-                  <stop offset="100%" stop-color="#7c3aed"/>
-                </linearGradient>
-              </defs>
-              <rect width="400" height="130" fill="url(#wqBg)"/>
-              <rect x="34" y="28" width="54" height="54" rx="12" fill="#164e63" stroke="#a5f3fc" stroke-width="2"/>
-              <text x="61" y="64" text-anchor="middle" fill="#a5f3fc" font-size="28" font-weight="800">W</text>
-              <rect x="98" y="42" width="54" height="54" rx="12" fill="#4338ca" stroke="#ddd6fe" stroke-width="2"/>
-              <text x="125" y="78" text-anchor="middle" fill="#ddd6fe" font-size="28" font-weight="800">Q</text>
-              <rect x="162" y="24" width="54" height="54" rx="12" fill="#92400e" stroke="#fde68a" stroke-width="2"/>
-              <text x="189" y="60" text-anchor="middle" fill="#fef08a" font-size="28" font-weight="800">2</text>
-            </svg>
+            <svg viewBox="0 0 640 300" class="art-svg" role="img" aria-label="Colourful Crazy Kitchen restaurant adventure">
+  <defs>
+    <linearGradient id="ckScene" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb52e"/><stop offset=".52" stop-color="#f36a2e"/><stop offset="1" stop-color="#c52c71"/>
+    </linearGradient>
+    <linearGradient id="ckPan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#53647b"/><stop offset="1" stop-color="#18263c"/>
+    </linearGradient>
+    <filter id="ckShadow"><feDropShadow dx="0" dy="9" stdDeviation="8" flood-opacity=".3"/></filter>
+  </defs>
+  <rect width="640" height="300" rx="24" fill="url(#ckScene)"/>
+  <circle cx="520" cy="45" r="100" fill="#fff3b0" opacity=".16"/>
+  <path d="M0 228 Q150 190 300 230 T640 215 V300 H0Z" fill="#81274c" opacity=".3"/>
+  <g fill="#fff5d6" opacity=".85"><path d="M82 46l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/><circle cx="565" cy="210" r="8"/><circle cx="110" cy="200" r="6"/></g>
+  <!-- chef hat -->
+  <g filter="url(#ckShadow)" transform="translate(70 35)">
+    <path d="M36 88C4 72 15 35 43 34C43 4 83 0 98 27C123 3 158 22 151 51C181 61 174 91 149 98H43Z" fill="#fff8e8" stroke="#f4d9b2" stroke-width="6"/>
+    <path d="M39 96h111v28H39z" fill="#fff" stroke="#f4d9b2" stroke-width="5"/>
+    <path d="M57 110h76" stroke="#e7a83d" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <!-- frying pan and dosa -->
+  <g filter="url(#ckShadow)" transform="translate(250 82)">
+    <path d="M190 119l122 47" stroke="#202c43" stroke-width="24" stroke-linecap="round"/>
+    <ellipse cx="142" cy="116" rx="142" ry="83" fill="url(#ckPan)" stroke="#aab8ca" stroke-width="8"/>
+    <ellipse cx="142" cy="105" rx="116" ry="61" fill="#f5bd4f" stroke="#fff0a4" stroke-width="7"/>
+    <path d="M55 109Q132 48 223 94Q173 152 80 145Z" fill="#d98a2d" stroke="#a85a1f" stroke-width="5"/>
+    <path d="M81 111Q139 74 202 98" fill="none" stroke="#ffe39a" stroke-width="9" stroke-linecap="round"/>
+    <circle cx="128" cy="112" r="8" fill="#6b9d38"/><circle cx="160" cy="103" r="7" fill="#e75c42"/>
+  </g>
+  <!-- floating food icons -->
+  <g filter="url(#ckShadow)">
+    <circle cx="525" cy="76" r="38" fill="#fff4d7"/>
+    <path d="M500 78q25-37 50 0q-25 27-50 0" fill="#e8a53c" stroke="#b96822" stroke-width="4"/>
+    <circle cx="522" cy="75" r="5" fill="#4c9a45"/><circle cx="537" cy="83" r="4" fill="#d94c39"/>
+    <circle cx="205" cy="236" r="28" fill="#fff1cf"/>
+    <path d="M185 239q20-34 40 0q-20 22-40 0" fill="#62b44c"/>
+  </g>
+  <text x="390" y="272" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="900" letter-spacing="4" fill="#fff">COOK • SERVE • GROW</text>
+</svg>
             <span class="tag tag-cyan">🧠 THINK • SOLVE • LEARN</span>
           </div>
           <div class="card-body">
