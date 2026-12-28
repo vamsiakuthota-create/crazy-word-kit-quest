@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Restaurant Empire · V16</title>
+<title>Crazy Kitchen 3D — Restaurant Empire · V17</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -225,6 +225,12 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
 .bubble.critic{background:linear-gradient(145deg,#56234e,#2b173c);border-color:#f0abfc;box-shadow:0 0 18px #e879f955}
 .venue-card small{color:#c7d7e1}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* V17 · gameplay feedback, daily events and mobile polish */
+.tabs{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scroll-snap-type:x proximity;padding:2px 2px 8px;}
+.tab-btn{flex:0 0 auto;scroll-snap-align:start;white-space:nowrap;}
+.bubble.eating{background:linear-gradient(145deg,#155e45,#0d392e);border-color:#86efac;color:#ecfff4;}
+#eventRibbon{max-width:min(92vw,520px);line-height:1.35;}
 
 /* V16 · brighter restaurant-adventure presentation */
 #selector{
@@ -481,6 +487,16 @@ const MISSIONS = [
   { id: 'vip2', label: 'Serve 2 VIP guests', target: 2, reward: 130, key: 'vips' }
 ];
 
+const DAILY_KITCHEN_EVENTS = [
+  { id: 'golden', title: '🌟 GOLDEN HOUR', detail: 'Every bill earns 20% extra coins!', pay: 1.20, patience: 1, vip: 1 },
+  { id: 'patient', title: '💚 HAPPY CUSTOMERS', detail: 'Guests are 25% more patient today!', pay: 1, patience: 1.25, vip: 1 },
+  { id: 'vip', title: '👑 VIP PARADE', detail: 'More VIP guests are visiting today!', pay: 1, patience: 1, vip: 1.6 }
+];
+function getDailyKitchenEvent() {
+  const key = new Date().toLocaleDateString('en-CA');
+  const seed = key.split('-').join('').split('').reduce((a, n) => a + Number(n || 0), 0);
+  return DAILY_KITCHEN_EVENTS[seed % DAILY_KITCHEN_EVENTS.length];
+}
 const SAVE_KEY = 'ck_stage1_save_v4';
 
 // Web Audio SFX (lightweight, unlocked on first tap)
@@ -1592,8 +1608,10 @@ function spawnCustomer() {
   const freeTable = tables.find(t => !t.occupant);
   if (!freeTable) return;
   const lvl = currentLevel();
+  const dailyEvent = getDailyKitchenEvent();
   const isCritic = lvl.id >= 3 && Math.random() < (lvl.endless ? 0.085 : 0.055);
-  const isVip = isCritic || (lvl.id >= 2 && Math.random() < (lvl.endless ? 0.25 : 0.18));
+  const vipChance = Math.min(0.48, (lvl.endless ? 0.25 : 0.18) * dailyEvent.vip);
+  const isVip = isCritic || (lvl.id >= 2 && Math.random() < vipChance);
   const dishKey = lvl.menu[Math.floor(Math.random() * lvl.menu.length)];
   const meta = getDishMeta(dishKey);
   const cid = ++customerSeq;
@@ -1608,7 +1626,7 @@ function spawnCustomer() {
   bubblesEl.appendChild(bubble);
 
   const modePatience = gameplayMode === 'rush' ? 0.78 : 1;
-  const maxPat = lvl.patienceSec * modePatience * (isVip ? 0.9 : 1);
+  const maxPat = lvl.patienceSec * modePatience * dailyEvent.patience * (isVip ? 0.9 : 1);
   const cust = {
     id: cid,
     table: freeTable,
@@ -1817,6 +1835,13 @@ function executeAction(action) {
     }
     sfx('serve');
     checkChallenge(false);
+    const reaction = cust.isCritic ? '⭐ CRITIC IMPRESSED!' : cust.isVip ? '😍 VIP LOVES IT!' : patRatioServe > 0.55 ? '😊 DELICIOUS!' : '👍 NICE SERVE!';
+    spawnPopup(cust.mesh.position, reaction, cust.isVip ? 'vip' : 'good');
+    if ([3, 5, 8].includes(serveStreak)) {
+      const milestone = serveStreak === 3 ? '🔥 3-SERVE COMBO!' : serveStreak === 5 ? '⚡ 5-SERVE HOT STREAK!' : '🏆 8-SERVE LEGENDARY COMBO!';
+      showEventRibbon(milestone, 1.8);
+      triggerShake(serveStreak >= 8 ? 0.2 : 0.12, 0.025);
+    }
     toast(serveStreak >= 3 ? `Served ${meta.label}! 🔥 Streak ×${serveStreak}` : `Served ${meta.label}!`);
     updateHud();
   } else if (action.type === 'collect' && cust.state === 'bill') {
@@ -1828,7 +1853,9 @@ function executeAction(action) {
     const base = meta.price + lvl.tipBonus + speedTip;
     const finishBonus = cust.perfectFinish ? 20 : 0;
     const modeBonus = gameplayMode === 'rush' ? 1.15 : 1;
-    const pay = Math.round(base * vipMult * modeBonus) + streakBonus + finishBonus;
+    const dailyBonus = getDailyKitchenEvent().pay;
+    const comboMilestone = serveStreak >= 8 ? 50 : serveStreak >= 5 ? 25 : 0;
+    const pay = Math.round(base * vipMult * modeBonus * dailyBonus) + streakBonus + finishBonus + comboMilestone;
     state.coins += pay;
     shiftCoins += pay;
     state.stats.served = (state.stats.served || 0) + 1;
@@ -1844,8 +1871,8 @@ function executeAction(action) {
     sfx('collect');
     launchCoinArc(cust.mesh.position, cust.isVip ? 7 : streakBonus ? 6 : 4);
     updateTableStorytelling();
-    const tag = [cust.isVip ? 'VIP' : '', speedTip >= 10 ? 'FAST' : '', streakBonus ? `×${serveStreak}` : ''].filter(Boolean).join(' ');
-    spawnPopup(cust.mesh.position, `+${pay}${tag ? ' ' + tag : ''}`, cust.isVip ? 'vip' : streakBonus ? 'good' : '');
+    const tag = [cust.isCritic ? 'CRITIC' : cust.isVip ? 'VIP' : '', speedTip >= 10 ? 'FAST' : '', streakBonus || comboMilestone ? `COMBO ×${serveStreak}` : '', dailyBonus > 1 ? 'GOLDEN' : ''].filter(Boolean).join(' ');
+    spawnPopup(cust.mesh.position, `+${pay}${tag ? ' ' + tag : ''}`, cust.isVip ? 'vip' : (streakBonus || comboMilestone || dailyBonus > 1) ? 'good' : '');
     saveGame();
     updateHud();
     if (!lvl.endless && shiftCoins >= lvl.goal) endShift(true);
@@ -1926,12 +1953,14 @@ function startRestaurant() {
     dashTimer = 0; dashCooldown = 0;
     staffBoostClock = 0; staffServeClock = 0; staffCleanClock = 0;
     spawnTimer = currentLevel().spawnSec;
+    const dailyEvent = getDailyKitchenEvent();
 
     if (selector) selector.style.display = 'none';
     try { updateDashButton(); } catch (e) { console.warn('Dash HUD skipped', e); }
     try { spawnCustomer(); } catch (e) { console.error('Initial customer spawn failed', e); toast('Restaurant open! A guest will arrive shortly.'); }
     try { updateTableStorytelling(); } catch (e) { console.warn('Table effects skipped', e); }
     try { updateHud(); } catch (e) { console.warn('HUD refresh skipped', e); }
+    showEventRibbon(`${dailyEvent.title} · ${dailyEvent.detail}`, 3.4);
     toast(currentLevel().endless ? 'Endless Rush started!' : `Level ${currentLevel().id}: ${currentLevel().name}`);
   } catch (err) {
     console.error('Unable to start restaurant:', err);
@@ -2081,7 +2110,7 @@ function projectBubbles() {
       stateCls = 'cooking'; showPat = true;
     }
     else if (c.state === 'ready') { label = `${vipTag}Serve ${meta.label}`; stateCls = 'ready'; showPat = true; }
-    else if (c.state === 'eating') { label = 'Eating'; stateCls = 'eating'; }
+    else if (c.state === 'eating') { label = '😍 Delicious!'; stateCls = 'eating'; }
     else if (c.state === 'bill') { label = `${vipTag}Collect`; stateCls = 'bill'; }
     else if (c.state === 'dirty') { label = 'Clean Table'; stateCls = 'dirty'; }
 
