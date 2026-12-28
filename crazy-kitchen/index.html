@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — Kitchen Dash · V18</title>
+<title>Crazy Kitchen 3D — Kitchen Dash · V19</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -253,6 +253,43 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
   -webkit-background-clip:text;background-clip:text;color:transparent;
   text-shadow:0 5px 20px rgba(255,170,80,.12);
 }
+
+
+/* V19 VISUAL REBUILD: bold arcade-kitchen identity, readable touch UI */
+:root{--ck-coral:#ff6b6b;--ck-orange:#ffad42;--ck-mint:#48e0b2;--ck-cream:#fff4d6;--ck-ink:#14263a}
+html,body{background:#10263b}
+#topbar{top:max(8px,env(safe-area-inset-top));justify-content:center;gap:7px}
+.pill{background:linear-gradient(145deg,#173d58f2,#10283ff2);border:1px solid #9de8f088;border-radius:13px;color:#fff7df;box-shadow:0 5px 0 #081b2a,0 9px 22px #0005;font-size:11px}
+.pill.challenge{background:linear-gradient(120deg,#613b80,#30234f);border-color:#f2b8ff}
+#hint{top:57px;background:linear-gradient(90deg,#ff7a59f2,#ffb347f2);color:#3b210c;border:2px solid #fff1bd;border-radius:999px;padding:7px 14px;font-weight:900;box-shadow:0 5px 18px #0005}
+#kitchenDock{top:100px;max-width:96vw;gap:8px}
+#kitchenDock:has(.cook-card){background:linear-gradient(145deg,#102f48ed,#17445aed);border:2px solid #8cebd2;border-radius:20px;padding:9px;box-shadow:0 10px 30px #001b2c88}
+.cook-card{min-width:138px;background:linear-gradient(145deg,#ffbd59,#ff854f);color:#3d210d;border:2px solid #fff0bd;border-radius:15px;box-shadow:0 5px 0 #a84b2c,0 8px 18px #0005;font-size:11px}
+.cook-card.ready{background:linear-gradient(145deg,#70f0bf,#19b981);color:#063a2c;border-color:#d7fff0;box-shadow:0 0 0 2px #ffffff55,0 5px 0 #08734e,0 0 24px #46f2b788}
+.cook-card.burnt{background:linear-gradient(145deg,#ff8b8b,#d93654);color:#fff;border-color:#ffd5d5}
+.cook-bar{height:9px;width:76px;background:#542b2633;border:1px solid #ffffff88}
+.cook-fill{background:linear-gradient(90deg,#fff17c,#ff6b35)}
+.bubble{background:linear-gradient(145deg,#fff4cf,#ffc15c);color:#48270d;border:2px solid #fff;border-radius:16px;font-size:12px;box-shadow:0 6px 0 #a45d27,0 10px 20px #0005}
+.bubble.cooking{background:linear-gradient(145deg,#ffd18a,#ff8c42);color:#49230c}
+.bubble.ready{background:linear-gradient(145deg,#b7ffe1,#42d99c);color:#06412c;border-color:#fff}
+.bubble.bill{background:linear-gradient(145deg,#fff0a6,#ffb82e);color:#4c2c05}
+#controls{gap:8px}
+#controls button{border-radius:14px;background:linear-gradient(180deg,#fff0ad,#ffad42);color:#43230a;border:2px solid #fff0c2;box-shadow:0 5px 0 #a85d20,0 8px 18px #0005;font-size:11px}
+#controls button.secondary{background:linear-gradient(180deg,#3e7893,#17445e);color:white;border-color:#a7e7f3;box-shadow:0 5px 0 #0b2639,0 8px 18px #0005}
+#dashBtn{background:linear-gradient(180deg,#a6ffe0,#27d49a)!important;color:#063a2a!important;border-color:#e0fff4!important;box-shadow:0 5px 0 #08734e,0 0 20px #4fffc288!important}
+#selector{background:radial-gradient(ellipse at 50% 0%,#397c91 0%,#16344d 48%,#081827 100%)}
+.panel{background:linear-gradient(155deg,#214e62,#102b43 65%,#102238);border:2px solid #ffe1a0;border-radius:26px;box-shadow:0 25px 80px #000b,inset 0 2px #ffffff35}
+.panel h1{font-size:clamp(30px,8vw,44px);color:#fff0c4;text-shadow:0 3px #a64f28,0 7px 18px #0008}
+.tab-btn{background:linear-gradient(145deg,#214a62,#142e45);border:1px solid #8dd8e766;border-radius:12px;color:#e9fbff}
+.tab-btn.active{background:linear-gradient(145deg,#ffe28d,#ff9f43);color:#492707;border-color:#fff0bd}
+.mode-choices{gap:9px}
+.mode-btn{background:linear-gradient(145deg,#27617a,#17364e);border:2px solid #8dd8e777;border-radius:17px;box-shadow:0 6px 0 #0a2235,0 10px 20px #0004;color:#f3fcff;padding:12px 9px}
+.mode-btn.selected{background:linear-gradient(145deg,#fff0a8,#ffad42);border-color:#fff6d0;color:#512b09;box-shadow:0 6px 0 #a85b1e,0 0 22px #ffb34766}
+.choice,.lvl-btn,.shop-item,.lvl-meta,.inst-box{border-radius:15px}
+#start{background:linear-gradient(180deg,#a8ffdb,#35d49d);color:#063a2b;border:2px solid #e5fff4;box-shadow:0 6px 0 #08734e,0 10px 24px #0005}
+#toast{background:linear-gradient(110deg,#163d56,#285e72);border:1px solid #a8f4df;color:#fff7d8}
+#eventRibbon{background:linear-gradient(110deg,#ff7b54,#ffbd59);color:#452308;border:2px solid #fff0b9}
+@media(max-width:520px){#hint{top:48px;font-size:9px;padding:6px 11px}#kitchenDock{top:91px}.cook-card{min-width:126px;padding:7px 8px;font-size:10px}.cook-bar{width:58px}#topbar .pill{font-size:9px;padding:6px 8px}#controls{bottom:max(8px,env(safe-area-inset-bottom))}#controls button{min-height:39px;padding:8px 10px}.panel{border-radius:22px}}
 
 </style>
 </head>
@@ -618,6 +655,30 @@ function buildSign(text = 'CRAZY KITCHEN', bg = '#4c3021') {
   scene.add(signMesh);
 }
 buildSign();
+
+// V19: colourful arcade-kitchen dressing: bright tile borders, menu panels and glowing station accents.
+const tileAccentA = M(0x23b9a5,.5), tileAccentB = M(0xffbd59,.5), menuBoardMat = M(0x18384b,.6);
+// Contrasting perimeter strips make the playable floor read clearly on small screens.
+box(scene,0,.025,7.18,17.2,.035,.18,tileAccentA);
+box(scene,0,.025,-7.12,17.2,.035,.18,tileAccentA);
+box(scene,-8.62,.025,0,.18,.035,14.2,tileAccentB);
+box(scene,8.62,.025,0,.18,.035,14.2,tileAccentB);
+// Illustrated menu boards on the back wall, with bold colour blocks.
+for (const [mx,mc,label] of [[-3.45,0xff8b55,'TASTY'],[3.45,0x35c6a1,'FRESH']]) {
+  const board=box(scene,mx,2.35,-7.18,1.65,1.08,.08,menuBoardMat);
+  const stripe=box(scene,mx,2.78,-7.12,1.48,.12,.035,M(mc,.4));
+  for(let j=0;j<3;j++) box(scene,mx-.48+j*.48,2.35,-7.115,.28,.28,.035,M([0xffcf70,0x80d9ee,0xff8b8b][j],.55));
+}
+// Colourful station-front panels improve visual separation of cooking areas.
+box(scene,-2.5,.48,-3.82,1.55,.48,.08,M(0xff9d4d,.48));
+box(scene,2.5,.48,-3.82,1.55,.48,.08,M(0x31bfa0,.48));
+// Warm decorative pendant lamps over the working counter.
+for(const lx of [-4.8,0,4.8]){
+  const cord=cyl(scene,lx,3.15,-4.65,.025,.025,.7,darkMat,8);
+  const shade=new THREE.Mesh(new THREE.ConeGeometry(.34,.24,16),M(0xffc45e,.35));
+  shade.position.set(lx,2.78,-4.65); shade.rotation.x=Math.PI; scene.add(shade);
+  const glow=new THREE.PointLight(0xffc66d,.45,5); glow.position.set(lx,2.55,-4.65); scene.add(glow);
+}
 
 // Warm, lived-in restaurant architecture: windows, wall menu, pendant lamps and entry details.
 const accentMat = M(0xf2b84b,.42), glassMat = new THREE.MeshStandardMaterial({color:0x8bd4e8,roughness:.18,metalness:.12,transparent:true,opacity:.48}), frameMat=M(0x563824,.55);
